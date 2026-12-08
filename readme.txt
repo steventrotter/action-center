@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -54,6 +54,9 @@ No. The plugin stores daily totals per action and nothing about any visitor. To 
 No. The feed intentionally exposes your published, active CTAs so partner sites can amplify them. Drafts, expired, and ended CTAs are never included.
 
 == Changelog ==
+
+= 1.7.2 =
+* Fixed: goal progress and the public count could stay hidden on hosts that cache REST API responses at the server. The page now asks for the current count in a way those caches skip.
 
 = 1.7.1 =
 * New: choose where the "I Did It" button sits on an action page: at the top, after Steps to Take, or at the end. Set a site default under Settings and override it per action in the Engagement box. The default is now after Steps to Take; on actions without steps it takes the same spot, above Related Links and Sample Text.

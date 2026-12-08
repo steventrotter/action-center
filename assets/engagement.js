@@ -199,7 +199,10 @@
 	});
 
 	if (window.fetch) {
-		fetch(cfg.countUrl, { credentials: 'omit', cache: 'no-store' })
+		// Some hosts cache REST GETs at the server and ignore Cache-Control, which
+		// served a stale count and goal. A unique query string skips those caches.
+		var countUrl = cfg.countUrl + (cfg.countUrl.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now();
+		fetch(countUrl, { credentials: 'omit', cache: 'no-store' })
 			.then(function (r) { return r.ok ? r.json() : null; })
 			.then(function (data) {
 				eachCounter(function (b) { showCounts(b, data); });
