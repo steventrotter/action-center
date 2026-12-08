@@ -54,6 +54,7 @@ delete_option( 'cta_manager_collect_identity' );
 delete_option( 'cta_manager_engage_button' );
 delete_option( 'cta_manager_engage_show_count' );
 delete_option( 'cta_manager_engage_label' );
+delete_option( 'cta_manager_engage_position' );
 delete_option( 'cta_manager_engagement_db_version' );
 delete_option( 'cta_manager_engagement_started' );
 

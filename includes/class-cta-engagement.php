@@ -35,6 +35,19 @@ class CTA_Engagement {
 	/** Event types the table accepts. */
 	const EVENTS = [ 'done', 'share', 'visit', 'build' ];
 
+	/**
+	 * Where the "I Did It" block sits on an action page. On Guided actions only
+	 * "top" moves it; otherwise it stays after the copied comment.
+	 */
+	const POSITIONS = [
+		'top'         => 'Top of the page',
+		'after_steps' => 'After Steps to Take',
+		'end'         => 'End of the page',
+	];
+
+	/** Default placement when neither the site nor the action sets one. */
+	const DEFAULT_POSITION = 'after_steps';
+
 	/** Per-request cache of totals, keyed by post ID. */
 	private static $totals_cache = [];
 
@@ -173,6 +186,23 @@ class CTA_Engagement {
 
 	public static function goal( $post_id ) {
 		return (int) get_post_meta( $post_id, '_cta_comment_goal', true );
+	}
+
+	/** The site-wide placement setting, validated. */
+	public static function default_position() {
+		$pos = (string) get_option( 'cta_manager_engage_position', self::DEFAULT_POSITION );
+		return isset( self::POSITIONS[ $pos ] ) ? $pos : self::DEFAULT_POSITION;
+	}
+
+	/** Where the block goes on this action: its own override, else the site setting. */
+	public static function position( $post_id ) {
+		$pos = (string) get_post_meta( $post_id, '_cta_engage_position', true );
+		return isset( self::POSITIONS[ $pos ] ) ? $pos : self::default_position();
+	}
+
+	/** Whether the block belongs at $spot ('top', 'after_steps' or 'end') on this action. */
+	public static function placed_at( $post_id, $spot ) {
+		return self::position( $post_id ) === $spot;
 	}
 
 	/**
@@ -356,8 +386,9 @@ class CTA_Engagement {
 				'countUrl'  => esc_url_raw( rest_url( 'action-center/v1/engagement/' . (int) $post_id ) ),
 				'shareUrl'  => esc_url_raw( self::share_url( $post_id ) ),
 				'title'     => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
-				'countGoal' => '%1$s of %2$s people did this',
-				'countOnly' => '%s people did this',
+				'countGoal'    => '%1$s people have taken this action. Help us reach %2$s.',
+				'countGoalMet' => '%1$s people have taken this action, passing our goal of %2$s.',
+				'countOnly'    => '%s people have taken this action.',
 				'copied'    => 'Link copied. Paste it into a message to a friend.',
 				'shared'    => 'Thank you for sharing.',
 				'copyFail'  => 'Copy this link to share it:',
@@ -398,6 +429,32 @@ class CTA_Engagement {
 		return $html;
 	}
 
+	/**
+	 * What goes at the top of an action page: the whole block when it is placed
+	 * at the top, otherwise a progress strip when the action has a goal and a
+	 * public count, so the goal is the first thing a visitor sees. The strip
+	 * stays hidden until the count is public (MIN_PUBLIC_COUNT).
+	 */
+	public static function render_top( $post_id ) {
+		if ( ! self::shows_on( $post_id ) ) {
+			return '';
+		}
+		if ( self::placed_at( $post_id, 'top' ) ) {
+			return self::render_block( $post_id );
+		}
+		if ( self::goal( $post_id ) <= 0 || ! self::count_shown( $post_id ) ) {
+			return '';
+		}
+		$html  = '<div class="cta-engage-strip" data-cta-id="' . esc_attr( $post_id ) . '" hidden>';
+		$html .= '<div class="cta-engage__progress" hidden>';
+		$html .= '<p class="cta-engage__count"></p>';
+		$html .= '<div class="cta-engage__bar" aria-hidden="true" hidden><span class="cta-engage__fill"></span></div>';
+		$html .= '</div>';
+		$html .= '<p class="cta-engage-strip__jump"><a href="#cta-engage-title-' . esc_attr( $post_id ) . '">Already took action? Let us know</a></p>';
+		$html .= '</div>';
+		return $html;
+	}
+
 	/* ------------------------------------------------------------------ */
 	/* Admin: per-action box                                               */
 	/* ------------------------------------------------------------------ */
@@ -433,6 +490,15 @@ class CTA_Engagement {
 		}
 		echo '</select></p>';
 
+		$position = get_post_meta( $post->ID, '_cta_engage_position', true );
+		$position = isset( self::POSITIONS[ $position ] ) ? $position : 'default';
+		echo '<p><label for="cta_engage_position">Placement</label><br><select name="cta_engage_position" id="cta_engage_position">';
+		echo '<option value="default"' . selected( $position, 'default', false ) . '>' . esc_html( 'Use site default (' . self::POSITIONS[ self::default_position() ] . ')' ) . '</option>';
+		foreach ( self::POSITIONS as $value => $text ) {
+			echo '<option value="' . esc_attr( $value ) . '"' . selected( $position, $value, false ) . '>' . esc_html( $text ) . '</option>';
+		}
+		echo '</select></p>';
+
 		echo '<p><label for="cta_engage_label">Button text</label><br><input type="text" name="cta_engage_label" id="cta_engage_label" value="' . esc_attr( $label ) . '" placeholder="' . esc_attr( self::default_label() ) . '" style="width:100%;"></p>';
 
 		echo '<p><label for="cta_engage_show_count">Public count</label><br><select name="cta_engage_show_count" id="cta_engage_show_count">';
@@ -442,7 +508,7 @@ class CTA_Engagement {
 		echo '</select></p>';
 
 		echo '<p><label for="cta_comment_goal_engage">Goal (optional)</label><br><input type="number" min="0" name="cta_engage_goal" id="cta_comment_goal_engage" value="' . esc_attr( $goal ? $goal : '' ) . '" placeholder="100" style="width:100%;"></p>';
-		echo '<p class="description">With a goal, the page shows "37 of 100 people did this" and a bar. The count stays hidden until ' . esc_html( self::MIN_PUBLIC_COUNT ) . ' people have pressed the button.</p>';
+		echo '<p class="description">With a goal, the top of the page shows "37 people have taken this action. Help us reach 100." and a bar, wherever the button sits. The count stays hidden until ' . esc_html( self::MIN_PUBLIC_COUNT ) . ' people have pressed the button.</p>';
 
 		echo '<p><strong>So far</strong><br>';
 		echo esc_html( self::tally( $totals['done'], 'completion', 'completions' ) ) . '<br>';
@@ -469,6 +535,8 @@ class CTA_Engagement {
 			$value = isset( $_POST[ $field ] ) ? sanitize_key( wp_unslash( $_POST[ $field ] ) ) : 'default';
 			update_post_meta( $post_id, $key, in_array( $value, [ 'on', 'off' ], true ) ? $value : 'default' );
 		}
+		$position = isset( $_POST['cta_engage_position'] ) ? sanitize_key( wp_unslash( $_POST['cta_engage_position'] ) ) : 'default';
+		update_post_meta( $post_id, '_cta_engage_position', isset( self::POSITIONS[ $position ] ) ? $position : 'default' );
 		$label = isset( $_POST['cta_engage_label'] ) ? sanitize_text_field( wp_unslash( $_POST['cta_engage_label'] ) ) : '';
 		update_post_meta( $post_id, '_cta_engage_label', $label );
 		if ( isset( $_POST['cta_engage_goal'] ) ) {

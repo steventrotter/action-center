@@ -647,3 +647,27 @@
         transition: none;
     }
 }
+
+/* Engagement progress strip (1.7.0): the goal at the top of an action page. */
+.cta-engage-strip[hidden] { display: none !important; }
+.cta-engage-strip {
+	margin: 1rem 0 1.5rem;
+	padding: 0.85rem 1rem;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.03);
+}
+.cta-engage-strip .cta-engage__count { margin: 0 0 0.5rem; font-weight: 600; }
+.cta-engage-strip__jump { margin: 0.6rem 0 0; font-size: 0.95em; }
+.cta-engage-strip__jump a {
+	color: var(--cta-accent, #00574b);
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.cta-engage-strip__jump a::after { content: " \2193"; }
+.cta-engage-strip__jump a:hover,
+.cta-engage-strip__jump a:focus { text-decoration-thickness: 2px; }
+.cta-engage-strip__jump[hidden] { display: none; }
+/* Land below sticky theme headers when the strip's link jumps to the block. */
+.cta-engage .cta-section__title { scroll-margin-top: 8rem; }

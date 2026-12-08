@@ -399,6 +399,17 @@ class CTA_Meta {
 				},
 			] );
 		}
+		// 1.7.0: where the block sits on this action ('default' follows the site setting).
+		register_post_meta( 'cta', '_cta_engage_position', [
+			'type'              => 'string',
+			'single'            => true,
+			'default'           => 'default',
+			'show_in_rest'      => true,
+			'auth_callback'     => $can_edit,
+			'sanitize_callback' => function ( $v ) {
+				return isset( CTA_Engagement::POSITIONS[ $v ] ) ? $v : 'default';
+			},
+		] );
 		register_post_meta( 'cta', '_cta_engage_label', [
 			'type'              => 'string',
 			'single'            => true,

@@ -10,6 +10,9 @@
  *   link otherwise. The shared link carries ?via=share; an arrival through it is
  *   counted once and the tag is removed from the address bar.
  *
+ * - When the action has a goal, a progress strip at the top of the page shows the
+ *   same count as the block, wherever the block itself sits.
+ *
  * Nothing about the visitor is sent: only the action ID and the event name.
  */
 (function () {
@@ -52,8 +55,31 @@
 		history.replaceState(history.state, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
 	})();
 
-	var blocks = document.querySelectorAll('.cta-engage[data-cta-id="' + cfg.id + '"]');
+	var sel = '[data-cta-id="' + cfg.id + '"]';
+	var blocks = document.querySelectorAll('.cta-engage' + sel);
+	var strips = document.querySelectorAll('.cta-engage-strip' + sel);
 	if (!blocks.length) { return; }
+
+	// Every element that shows the count: the block(s) and the top strip.
+	function eachCounter(fn) {
+		Array.prototype.forEach.call(blocks, fn);
+		Array.prototype.forEach.call(strips, fn);
+	}
+
+	// The strip is only there to show progress, so it appears only with a count.
+	function syncStrips() {
+		Array.prototype.forEach.call(strips, function (s) {
+			var wrap = s.querySelector('.cta-engage__progress');
+			s.hidden = !wrap || wrap.hidden;
+		});
+	}
+
+	function hideStripJump() {
+		Array.prototype.forEach.call(strips, function (s) {
+			var jump = s.querySelector('.cta-engage-strip__jump');
+			if (jump) { jump.hidden = true; }
+		});
+	}
 
 	function format(template, a, b) {
 		return template.replace('%1$s', a).replace('%2$s', b).replace('%s', a);
@@ -74,7 +100,7 @@
 		var goal = parseInt(data.goal, 10) || 0;
 		var n = count.toLocaleString();
 		if (goal > 0) {
-			text.textContent = format(cfg.countGoal, n, goal.toLocaleString());
+			text.textContent = format(count >= goal && cfg.countGoalMet ? cfg.countGoalMet : cfg.countGoal, n, goal.toLocaleString());
 			if (bar && fill) {
 				fill.style.width = Math.min(100, Math.round(count / goal * 100)) + '%';
 				bar.hidden = false;
@@ -150,7 +176,7 @@
 
 	Array.prototype.forEach.call(blocks, function (block) {
 		block.hidden = false;
-		if (alreadyDone) { showThanks(block, false); }
+		if (alreadyDone) { showThanks(block, false); hideStripJump(); }
 
 		var btn = block.querySelector('.cta-engage__done');
 		if (btn) {
@@ -158,8 +184,10 @@
 				btn.disabled = true;
 				markDone();
 				Array.prototype.forEach.call(blocks, function (b) { showThanks(b, b === block); });
+				hideStripJump();
 				post('done').then(function (data) {
-					Array.prototype.forEach.call(blocks, function (b) { showCounts(b, data); });
+					eachCounter(function (b) { showCounts(b, data); });
+					syncStrips();
 				});
 			});
 		}
@@ -174,7 +202,8 @@
 		fetch(cfg.countUrl, { credentials: 'omit', cache: 'no-store' })
 			.then(function (r) { return r.ok ? r.json() : null; })
 			.then(function (data) {
-				Array.prototype.forEach.call(blocks, function (b) { showCounts(b, data); });
+				eachCounter(function (b) { showCounts(b, data); });
+				syncStrips();
 			})
 			.catch(function () {});
 	}

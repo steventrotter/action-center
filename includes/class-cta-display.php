@@ -165,6 +165,8 @@ class CTA_Display {
 			update_option( 'cta_manager_engage_show_count', empty( $_POST['cta_manager_engage_show_count'] ) ? 0 : 1 );
 			$engage_label = isset( $_POST['cta_manager_engage_label'] ) ? sanitize_text_field( wp_unslash( $_POST['cta_manager_engage_label'] ) ) : '';
 			update_option( 'cta_manager_engage_label', $engage_label );
+			$engage_position = isset( $_POST['cta_manager_engage_position'] ) ? sanitize_key( wp_unslash( $_POST['cta_manager_engage_position'] ) ) : CTA_Engagement::DEFAULT_POSITION;
+			update_option( 'cta_manager_engage_position', isset( CTA_Engagement::POSITIONS[ $engage_position ] ) ? $engage_position : CTA_Engagement::DEFAULT_POSITION );
 
 			$notices[] = [ 'success', 'Settings saved.' ];
 		}
@@ -209,6 +211,7 @@ class CTA_Display {
 		$engage_button      = (int) get_option( 'cta_manager_engage_button', 1 );
 		$engage_show_count  = (int) get_option( 'cta_manager_engage_show_count', 1 );
 		$engage_label       = (string) get_option( 'cta_manager_engage_label', '' );
+		$engage_position    = CTA_Engagement::default_position();
 
 		echo '<p>Use the shortcode <code>[cta_list]</code> to display active Calls to Action on any page or post. See the Documentation tab for everything else.</p>';
 
@@ -269,11 +272,20 @@ class CTA_Display {
 		echo '</tbody></table>';
 
 		echo '<h2>Engagement</h2>';
-		echo '<p>An "I Did It" button at the end of each open action records an anonymous completion, then invites the visitor to share the action. Each action can override these defaults in its Engagement box. Numbers are under CTAs &gt; Engagement.</p>';
+		echo '<p>An "I Did It" button on each open action records an anonymous completion, then invites the visitor to share the action. Each action can override these defaults in its Engagement box. Numbers are under CTAs &gt; Engagement.</p>';
 		echo '<table class="form-table"><tbody>';
 		echo '<tr>';
 		echo '<th scope="row">Button</th>';
 		echo '<td><label for="cta_manager_engage_button"><input name="cta_manager_engage_button" id="cta_manager_engage_button" type="checkbox" value="1"' . checked( $engage_button, 1, false ) . ' /> Show the button on actions by default</label></td>';
+		echo '</tr>';
+		echo '<tr>';
+		echo '<th scope="row"><label for="cta_manager_engage_position">Placement</label></th>';
+		echo '<td><select name="cta_manager_engage_position" id="cta_manager_engage_position">';
+		foreach ( CTA_Engagement::POSITIONS as $pos_value => $pos_text ) {
+			echo '<option value="' . esc_attr( $pos_value ) . '"' . selected( $engage_position, $pos_value, false ) . '>' . esc_html( $pos_text ) . '</option>';
+		}
+		echo '</select>';
+		echo '<p class="description">Where the button sits on an action page. On Guided actions, Top moves it to the top; otherwise it appears after the supporter copies their comment. When an action has a goal, its progress bar always shows at the top of the page.</p></td>';
 		echo '</tr>';
 		echo '<tr>';
 		echo '<th scope="row"><label for="cta_manager_engage_label">Button text</label></th>';
@@ -325,8 +337,9 @@ class CTA_Display {
 		echo '<p>If a CTA is given the type "Contact Your Legislator" (term slug <code>contact-your-legislator</code>), its detail page automatically shows a Find Your Legislators section using the lookup URLs from Settings.</p>';
 
 		echo '<h2>Engagement and reporting</h2>';
-		echo '<p>Each open action ends with an "I Did It" button. Pressing it records an anonymous completion, thanks the visitor, and offers a Share button: the device\'s own share sheet on phones, or a copied link elsewhere. Shared links carry <code>?via=share</code>, so visits that arrive through them are counted too. On Guided actions the button appears after the supporter copies their comment.</p>';
-		echo '<p>Set an optional goal in an action\'s Engagement box and the page shows progress, for example "37 of 100 people did this". The public count stays hidden until ' . esc_html( CTA_Engagement::MIN_PUBLIC_COUNT ) . ' people have pressed the button. The button text, the button itself, and the public count each have a site default under Settings and a per-action override.</p>';
+		echo '<p>Each open action has an "I Did It" button. Pressing it records an anonymous completion, thanks the visitor, and offers a Share button: the device\'s own share sheet on phones, or a copied link elsewhere. Shared links carry <code>?via=share</code>, so visits that arrive through them are counted too. On Guided actions the button appears after the supporter copies their comment.</p>';
+		echo '<p>Placement: the button can sit at the top of the page, after Steps to Take (the default; on actions without steps it takes the same spot, above Related Links and Sample Text), or at the end. Set the default under Settings and override it per action. On Guided actions only Top moves it. When an action has a goal, its progress bar always shows at the top of the page with a link down to the button.</p>';
+		echo '<p>Set an optional goal in an action\'s Engagement box and the top of the page shows progress, for example "37 people have taken this action. Help us reach 100." The public count stays hidden until ' . esc_html( CTA_Engagement::MIN_PUBLIC_COUNT ) . ' people have pressed the button. The button text, the button itself, and the public count each have a site default under Settings and a per-action override.</p>';
 		echo '<p>CTAs &gt; Engagement shows completions, shares, visits from shared links, and Guided comment form opens for any date range, with a CSV download of daily totals for grant reports and spreadsheets.</p>';
 		echo '<p>Privacy: the plugin stores daily totals only, never a record per visitor. To limit repeat presses, the browser remembers which actions it has marked done, and the server keeps a salted one-way hash of the visitor\'s IP address and browser for up to a day in a temporary record that expires by itself. No cookies are set.</p>';
 		echo '<p>What the numbers mean: completions are self-reported and counted once per browser, not per person, and a share means the visitor shared or copied the link, not that anyone opened it. The report page spells this out next to the numbers.</p>';
@@ -381,6 +394,7 @@ class CTA_Display {
 			'_cta_engage_button',
 			'_cta_engage_show_count',
 			'_cta_engage_label',
+			'_cta_engage_position',
 		];
 	}
 
@@ -841,6 +855,9 @@ function cta_manager_single_cta_content( $content ) {
 
 	echo '</header>';
 
+	// Engagement at the top: the whole block when placed there, else the goal strip.
+	echo CTA_Engagement::render_top( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_top() escapes every value it prints.
+
 	if ( $summary && ! $guided_active ) {
 		echo '<section class="cta-section cta-section--summary">';
 		echo '<h2 class="cta-section__title cta-section__title--spaced">Why this Matters</h2>';
@@ -947,6 +964,11 @@ function cta_manager_single_cta_content( $content ) {
 		echo '</section>';
 	}
 
+	// Engagement after Steps to Take (or where the steps would be).
+	if ( CTA_Engagement::placed_at( get_the_ID(), 'after_steps' ) ) {
+		echo CTA_Engagement::render_block( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_block() escapes every value it prints.
+	}
+
 	if ( ! empty( $links ) && is_array( $links ) ) {
 		$links = array_filter( $links );
 	}
@@ -1044,7 +1066,7 @@ function cta_manager_single_cta_content( $content ) {
 	} // end classic (non-guided) linear layout.
 
 	// "I Did It" button, progress, and Share (guided actions place it in their own flow).
-	if ( ! $guided_active ) {
+	if ( ! $guided_active && CTA_Engagement::placed_at( get_the_ID(), 'end' ) ) {
 		echo CTA_Engagement::render_block( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_block() escapes every value it prints.
 	}
 
@@ -1345,7 +1367,7 @@ function cta_manager_render_guided_action( $post_id, $content = [] ) {
 		echo '</section>';
 	}
 
-	if ( ! $has_builder ) {
+	if ( ! $has_builder && ! CTA_Engagement::placed_at( $post_id, 'top' ) ) {
 		echo CTA_Engagement::render_block( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_block() escapes every value it prints.
 	}
 
@@ -1368,7 +1390,9 @@ function cta_manager_render_guided_action( $post_id, $content = [] ) {
 		echo '</div>';
 		echo '</section>';
 
-		echo CTA_Engagement::render_block( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_block() escapes every value it prints.
+		if ( ! CTA_Engagement::placed_at( $post_id, 'top' ) ) {
+			echo CTA_Engagement::render_block( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_block() escapes every value it prints.
+		}
 
 		if ( ! empty( $steps ) ) {
 			echo '<section class="cta-section cta-guided__more">';

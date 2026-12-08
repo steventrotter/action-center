@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.6.1
+Stable tag: 1.7.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -21,7 +21,7 @@ Each CTA has a "Why this Matters" summary, an optional deadline (or an Ongoing f
 Features:
 
 * Two action formats: Simple (the classic display) and Guided, an interactive comment builder that helps supporters assemble and edit a comment from selectable talking points and their own words, then copy it and hand off to the submission form.
-* An "I Did It" button on every action: supporters mark that they took action, see progress toward an optional goal ("37 of 100 people did this"), and share the action with friends through their phone's share sheet or a copied link. No sign-in and no personal data.
+* An "I Did It" button on every action: supporters mark that they took action, see progress toward an optional goal ("37 people have taken this action. Help us reach 100."), and share the action with friends through their phone's share sheet or a copied link. No sign-in and no personal data.
 * An Engagement report with completions, shares, visits from shared links, and comment form opens per action for any date range, plus a CSV download of daily totals for grant reports.
 * Action Center listing page via the [cta_list] shortcode: urgent deadline actions first, then ongoing actions, with type and organization filters.
 * Per-CTA detail pages with automatic expired notices once a deadline passes.
@@ -63,6 +63,12 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 5. Editing a CTA in the admin: action format, deadline, steps, and guided builder fields.
 
 == Changelog ==
+
+= 1.7.1 =
+* New: choose where the "I Did It" button sits on an action page: at the top, after Steps to Take, or at the end. Set a site default under Settings and override it per action in the Engagement box. The default is now after Steps to Take; on actions without steps it takes the same spot, above Related Links and Sample Text.
+* New: when an action has a goal, its progress bar shows at the top of the page with a link down to the button, wherever the button sits.
+* Changed: goal progress now names the goal, "37 people have taken this action. Help us reach 100.", so it no longer reads as 37 out of 100 visitors. Once the goal is met it says so.
+* Guided actions keep the button after the copied comment unless it is placed at the top.
 
 = 1.6.1 =
 * Fixed: action fields (deadline, format, goal, and the rest) are now readable and writable through the WordPress REST API on every theme. Some themes added this support and others did not.
@@ -129,6 +135,9 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 * First public release.
 
 == Upgrade Notice ==
+
+= 1.7.1 =
+Adds a placement setting for the "I Did It" button and shows goal progress at the top of the page. The button moves to after Steps to Take unless you choose another placement.
 
 = 1.6.1 =
 Fixes action fields in the REST API on themes that did not add custom field support, and plural wording in the Engagement box.
