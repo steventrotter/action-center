@@ -159,7 +159,7 @@ class CTA_MCP {
 						'comment_url'      => [ 'type' => 'string', 'description' => 'Guided only. Where the finished comment is submitted (e.g. a Regulations.gov comment form URL).' ],
 						'agency'           => [ 'type' => 'string', 'description' => 'Guided only. Agency name shown on the action (e.g. "USDA Forest Service").' ],
 						'docket'           => [ 'type' => 'string', 'description' => 'Guided only. Docket identifier shown on the action (e.g. "FS-2025-0001").' ],
-						'comment_goal'     => [ 'type' => 'integer', 'description' => 'Guided only. Target number of comments for the progress meter.' ],
+						'comment_goal'     => [ 'type' => 'integer', 'description' => 'Optional goal for the action\'s progress bar: how many people you hope will press "I Did It".' ],
 					],
 					'required'   => [ 'title' ],
 				],

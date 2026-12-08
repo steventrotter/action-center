@@ -598,3 +598,52 @@
 .cta-section--files .cta-accordion__trigger {
     margin-top: 0;
 }
+
+/* "I Did It" engagement block (1.6.0) */
+.cta-engage[hidden],
+.cta-engage [hidden] {
+    display: none !important;
+}
+.cta-engage__card > p:last-child {
+    margin-bottom: 0;
+}
+.cta-engage__progress {
+    margin-bottom: 1rem;
+}
+.cta-engage__count {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+}
+.cta-engage__bar {
+    height: 10px;
+    border-radius: 6px;
+    background: color-mix(in srgb, currentColor 15%, transparent);
+    overflow: hidden;
+}
+.cta-engage__fill {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--cta-accent);
+    border-radius: 6px;
+    transition: width 0.4s ease;
+}
+.cta-engage__thanks-text {
+    font-weight: 600;
+}
+.cta-engage__thanks-text:focus {
+    outline: none;
+}
+.cta-engage__fallback-input {
+    width: 100%;
+    max-width: 32rem;
+    font: inherit;
+}
+.cta-engage__status:empty {
+    display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .cta-engage__fill {
+        transition: none;
+    }
+}

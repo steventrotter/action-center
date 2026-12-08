@@ -1,17 +1,18 @@
 <?php
 /**
- * Public engagement counters for Guided CTAs.
+ * Public engagement tracking route.
  *
- * Registers a public REST route, action-center/v1/track, that the comment builder
- * calls when a supporter clicks the button that opens the real submission form
- * ("build"). It increments the _cta_builds post meta counter, reported publicly as
- * "comments written".
+ * Registers POST action-center/v1/track, the one place visitors' actions are
+ * counted. Events (see CTA_Engagement for storage and limits):
  *
- * This is intentionally a soft engagement metric, not a verified submission: the
- * government form lives on another site and cannot report back. The route is
- * unauthenticated because supporters are anonymous; a short per-IP cooldown reduces
- * accidental double counts. It never reads or stores anything about the visitor
- * beyond incrementing one integer.
+ * - done:  the "I Did It" button.
+ * - share: a share or copied link from the Share button.
+ * - visit: an arrival through a shared link (?via=share).
+ * - build: a click through to a Guided action's submission form (since 1.3.0).
+ *
+ * Every event adds one to a daily total. Nothing about the visitor is stored; a
+ * salted hash of IP address plus browser lives briefly in a transient to limit
+ * repeat presses and then expires.
  *
  * @package Action_Center
  */
@@ -41,7 +42,7 @@ class CTA_Track {
 					'event' => [
 						'required'          => false,
 						'type'              => 'string',
-						'enum'              => [ 'build' ],
+						'enum'              => CTA_Engagement::EVENTS,
 						'default'           => 'build',
 						'sanitize_callback' => 'sanitize_key',
 					],
@@ -58,38 +59,24 @@ class CTA_Track {
 		if ( ! $post || 'cta' !== $post->post_type || 'publish' !== $post->post_status ) {
 			return new WP_Error( 'cta_not_found', 'Action not found.', [ 'status' => 404 ] );
 		}
-		if ( 'guided' !== get_post_meta( $id, '_cta_format', true ) ) {
+		if ( 'build' === $event && 'guided' !== get_post_meta( $id, '_cta_format', true ) ) {
 			return new WP_Error( 'cta_not_guided', 'This action does not accept tracking.', [ 'status' => 400 ] );
 		}
-
-		// Short per-visitor cooldown to reduce accidental double counts. Soft metric,
-		// not an anti-abuse guarantee.
-		$fingerprint = $this->visitor_fingerprint();
-		$cooldown_key = 'cta_track_' . md5( $id . '|' . $event . '|' . $fingerprint );
-		$counted      = false;
-
-		if ( false === get_transient( $cooldown_key ) ) {
-			$current = (int) get_post_meta( $id, '_cta_builds', true );
-			update_post_meta( $id, '_cta_builds', $current + 1 );
-			set_transient( $cooldown_key, 1, (int) apply_filters( 'cta_manager_track_cooldown', 3 ) );
-			$counted = true;
+		if ( in_array( $event, [ 'done', 'share' ], true ) && ! CTA_Engagement::shows_on( $id ) ) {
+			return new WP_Error( 'cta_not_open', 'This action is not accepting responses.', [ 'status' => 400 ] );
 		}
 
-		return rest_ensure_response(
-			[
-				'counted' => $counted,
-				'builds'  => (int) get_post_meta( $id, '_cta_builds', true ),
-			]
-		);
-	}
+		$counted = false;
+		if ( CTA_Engagement::allow( $id, $event ) ) {
+			$counted = CTA_Engagement::record( $id, $event );
+		}
 
-	/**
-	 * A coarse, non-identifying visitor fingerprint for the cooldown transient only.
-	 * Hashed, never stored as-is, and never used for anything but rate limiting.
-	 */
-	private function visitor_fingerprint() {
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-		return $ip . '|' . $ua;
+		$response = rest_ensure_response(
+			// Form opens are an admin number as of 1.6.0, so only the public
+			// completion count and goal come back here.
+			array_merge( [ 'counted' => $counted ], CTA_Engagement::public_counts( $id ) )
+		);
+		$response->header( 'Cache-Control', 'no-store, max-age=0' );
+		return $response;
 	}
 }

@@ -161,6 +161,11 @@ class CTA_Display {
 
 			update_option( 'cta_manager_collect_identity', empty( $_POST['cta_manager_collect_identity'] ) ? 0 : 1 );
 
+			update_option( 'cta_manager_engage_button', empty( $_POST['cta_manager_engage_button'] ) ? 0 : 1 );
+			update_option( 'cta_manager_engage_show_count', empty( $_POST['cta_manager_engage_show_count'] ) ? 0 : 1 );
+			$engage_label = isset( $_POST['cta_manager_engage_label'] ) ? sanitize_text_field( wp_unslash( $_POST['cta_manager_engage_label'] ) ) : '';
+			update_option( 'cta_manager_engage_label', $engage_label );
+
 			$notices[] = [ 'success', 'Settings saved.' ];
 		}
 
@@ -201,6 +206,9 @@ class CTA_Display {
 		$legislator_state   = get_option( 'cta_manager_legislator_state_url', '' );
 		$collect_identity   = (int) get_option( 'cta_manager_collect_identity', 1 );
 		$default_char_limit = (int) get_option( 'cta_manager_default_char_limit', 5000 );
+		$engage_button      = (int) get_option( 'cta_manager_engage_button', 1 );
+		$engage_show_count  = (int) get_option( 'cta_manager_engage_show_count', 1 );
+		$engage_label       = (string) get_option( 'cta_manager_engage_label', '' );
 
 		echo '<p>Use the shortcode <code>[cta_list]</code> to display active Calls to Action on any page or post. See the Documentation tab for everything else.</p>';
 
@@ -259,6 +267,26 @@ class CTA_Display {
 		echo '</td>';
 		echo '</tr>';
 		echo '</tbody></table>';
+
+		echo '<h2>Engagement</h2>';
+		echo '<p>An "I Did It" button at the end of each open action records an anonymous completion, then invites the visitor to share the action. Each action can override these defaults in its Engagement box. Numbers are under CTAs &gt; Engagement.</p>';
+		echo '<table class="form-table"><tbody>';
+		echo '<tr>';
+		echo '<th scope="row">Button</th>';
+		echo '<td><label for="cta_manager_engage_button"><input name="cta_manager_engage_button" id="cta_manager_engage_button" type="checkbox" value="1"' . checked( $engage_button, 1, false ) . ' /> Show the button on actions by default</label></td>';
+		echo '</tr>';
+		echo '<tr>';
+		echo '<th scope="row"><label for="cta_manager_engage_label">Button text</label></th>';
+		echo '<td><input name="cta_manager_engage_label" id="cta_manager_engage_label" type="text" value="' . esc_attr( $engage_label ) . '" placeholder="I Did It" class="regular-text" />';
+		echo '<p class="description">Leave blank for "I Did It".</p></td>';
+		echo '</tr>';
+		echo '<tr>';
+		echo '<th scope="row">Public count</th>';
+		echo '<td><label for="cta_manager_engage_show_count"><input name="cta_manager_engage_show_count" id="cta_manager_engage_show_count" type="checkbox" value="1"' . checked( $engage_show_count, 1, false ) . ' /> Show how many people did each action, with a progress bar when the action has a goal</label>';
+		echo '<p class="description">The count stays hidden until ' . esc_html( CTA_Engagement::MIN_PUBLIC_COUNT ) . ' people have pressed the button.</p></td>';
+		echo '</tr>';
+		echo '</tbody></table>';
+
 		echo '<p><button type="submit" name="cta_manager_save_settings" class="button button-primary">Save Settings</button></p>';
 		echo '</form>';
 
@@ -296,6 +324,13 @@ class CTA_Display {
 		echo '<p>To feature CTAs elsewhere (like your homepage), use the <strong>Upcoming CTAs</strong> block in the block editor. It shows current actions as cards with a View More button linking to your Action Center page.</p>';
 		echo '<p>If a CTA is given the type "Contact Your Legislator" (term slug <code>contact-your-legislator</code>), its detail page automatically shows a Find Your Legislators section using the lookup URLs from Settings.</p>';
 
+		echo '<h2>Engagement and reporting</h2>';
+		echo '<p>Each open action ends with an "I Did It" button. Pressing it records an anonymous completion, thanks the visitor, and offers a Share button: the device\'s own share sheet on phones, or a copied link elsewhere. Shared links carry <code>?via=share</code>, so visits that arrive through them are counted too. On Guided actions the button appears after the supporter copies their comment.</p>';
+		echo '<p>Set an optional goal in an action\'s Engagement box and the page shows progress, for example "37 of 100 people did this". The public count stays hidden until ' . esc_html( CTA_Engagement::MIN_PUBLIC_COUNT ) . ' people have pressed the button. The button text, the button itself, and the public count each have a site default under Settings and a per-action override.</p>';
+		echo '<p>CTAs &gt; Engagement shows completions, shares, visits from shared links, and Guided comment form opens for any date range, with a CSV download of daily totals for grant reports and spreadsheets.</p>';
+		echo '<p>Privacy: the plugin stores daily totals only, never a record per visitor. To limit repeat presses, the browser remembers which actions it has marked done, and the server keeps a salted one-way hash of the visitor\'s IP address and browser for up to a day in a temporary record that expires by itself. No cookies are set.</p>';
+		echo '<p>What the numbers mean: completions are self-reported and counted once per browser, not per person, and a share means the visitor shared or copied the link, not that anyone opened it. The report page spells this out next to the numbers.</p>';
+
 		echo '<h2>Public JSON feed</h2>';
 		echo '<p>The plugin serves your active CTAs as a public JSON feed - no authentication needed. Other websites, apps, and partner tools can display your current actions from:</p>';
 		echo '<p><code>' . esc_url( $feed_url ) . '</code></p>';
@@ -315,9 +350,9 @@ class CTA_Display {
 	}
 
 	/**
-	 * Content meta keys that round-trip through export/import. Engagement counters
-	 * (_cta_builds, _cta_confirmed) are deliberately excluded: they are per-site and
-	 * should not be carried across an import.
+	 * Content meta keys that round-trip through export/import. Engagement counts
+	 * (_cta_builds, _cta_confirmed, and the engagement table) are deliberately
+	 * excluded: they are per-site and should not be carried across an import.
 	 *
 	 * @return string[]
 	 */
@@ -343,6 +378,9 @@ class CTA_Display {
 			'_cta_agency',
 			'_cta_docket',
 			'_cta_comment_goal',
+			'_cta_engage_button',
+			'_cta_engage_show_count',
+			'_cta_engage_label',
 		];
 	}
 
@@ -1005,6 +1043,11 @@ function cta_manager_single_cta_content( $content ) {
 
 	} // end classic (non-guided) linear layout.
 
+	// "I Did It" button, progress, and Share (guided actions place it in their own flow).
+	if ( ! $guided_active ) {
+		echo CTA_Engagement::render_block( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_block() escapes every value it prints.
+	}
+
 	// Type / Organizations pills at bottom, linking back to Act Now with filters.
 	if ( ( ! empty( $types ) && ! is_wp_error( $types ) ) || ( ! empty( $orgs ) && ! is_wp_error( $orgs ) ) ) {
 		echo '<section class="cta-section cta-section--meta">';
@@ -1083,9 +1126,6 @@ function cta_manager_render_guided_action( $post_id, $content = [] ) {
 	$intro        = get_post_meta( $post_id, '_cta_guided_intro', true );
 	$closing      = get_post_meta( $post_id, '_cta_guided_closing', true );
 	$url          = get_post_meta( $post_id, '_cta_comment_url', true );
-	$goal         = (int) get_post_meta( $post_id, '_cta_comment_goal', true );
-	$builds       = (int) get_post_meta( $post_id, '_cta_builds', true );
-	$show_counter = (bool) get_post_meta( $post_id, '_cta_show_counter', true );
 
 	// Identity fields: per-CTA override ('on'/'off') falls back to the site default.
 	$identity_mode = get_post_meta( $post_id, '_cta_collect_identity', true );
@@ -1122,7 +1162,6 @@ function cta_manager_render_guided_action( $post_id, $content = [] ) {
 	echo '<div class="cta-guided"';
 	echo ' data-cta-id="' . esc_attr( $post_id ) . '"';
 	echo ' data-comment-url="' . esc_url( $url ) . '"';
-	echo ' data-goal="' . esc_attr( $goal ) . '"';
 	echo ' data-char-limit="' . esc_attr( $char_limit ) . '"';
 	echo ' data-intro="' . esc_attr( $intro ) . '"';
 	echo ' data-closing="' . esc_attr( $closing ) . '">';
@@ -1142,19 +1181,8 @@ function cta_manager_render_guided_action( $post_id, $content = [] ) {
 		echo '</section>';
 	}
 
-	// Optional public counter (off unless enabled per CTA).
-	if ( $show_counter && $has_builder && ( $goal > 0 || $builds > 0 ) ) {
-		echo '<div class="cta-builder__progress">';
-		echo '<div class="cta-builder__stats">';
-		echo '<span class="cta-builder__stat"><b class="cta-builder__written">' . esc_html( $builds ) . '</b> comments written</span>';
-		echo '</div>';
-		if ( $goal > 0 ) {
-			$pct = min( 100, (int) round( $builds / $goal * 100 ) );
-			echo '<div class="cta-builder__track" role="img" aria-label="' . esc_attr( $builds . ' of ' . $goal . ' toward goal' ) . '"><span class="cta-builder__fill" style="width:' . esc_attr( $pct ) . '%;"></span></div>';
-			echo '<p class="cta-builder__goalnum"><b class="cta-builder__written">' . esc_html( $builds ) . '</b> / ' . esc_html( $goal ) . ' goal</p>';
-		}
-		echo '</div>';
-	}
+	// The public count now lives in the engagement block (CTA_Engagement, 1.6.0),
+	// which counts "I Did It" presses; form opens are an admin-only number.
 
 	// Collapsed "learn more": videos, files, and links tucked away so they never
 	// crowd out the ask.
@@ -1317,6 +1345,10 @@ function cta_manager_render_guided_action( $post_id, $content = [] ) {
 		echo '</section>';
 	}
 
+	if ( ! $has_builder ) {
+		echo CTA_Engagement::render_block( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_block() escapes every value it prints.
+	}
+
 	echo '</div>'; // part1
 
 	// ============================ PART 2 ============================
@@ -1335,6 +1367,8 @@ function cta_manager_render_guided_action( $post_id, $content = [] ) {
 		}
 		echo '</div>';
 		echo '</section>';
+
+		echo CTA_Engagement::render_block( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_block() escapes every value it prints.
 
 		if ( ! empty( $steps ) ) {
 			echo '<section class="cta-section cta-guided__more">';

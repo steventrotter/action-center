@@ -81,7 +81,7 @@ class CTA_Meta {
 				'capability_type' => 'post',
 				'map_meta_cap'    => true,
 				'menu_position'   => 20,
-				'supports'        => [ 'title', 'thumbnail' ],
+				'supports'        => [ 'title', 'thumbnail', 'custom-fields' ],
 				'taxonomies'      => [ 'cta_type', 'cta_org' ],
 				'has_archive'     => true,
 				'show_in_rest'    => true,
@@ -373,8 +373,8 @@ class CTA_Meta {
 			'sanitize_callback' => 'absint',
 		] );
 
-		// Guided: whether to show the public "comments written" counter on this action.
-		// Off by default; enabled per CTA.
+		// Legacy (1.4.0 to 1.5.2): toggled the Guided "comments written" counter. Unused
+		// since 1.6.0, when the engagement block took over; kept registered for the feed.
 		register_post_meta( 'cta', '_cta_show_counter', [
 			'type'              => 'boolean',
 			'single'            => true,
@@ -386,8 +386,30 @@ class CTA_Meta {
 			},
 		] );
 
-		// Guided: soft engagement counters. Written by the public tracking route,
-		// readable in REST but never writable through it (auth_callback denies).
+		// Engagement settings (1.6.0): per-action overrides of the site defaults.
+		foreach ( [ '_cta_engage_button', '_cta_engage_show_count' ] as $engage_key ) {
+			register_post_meta( 'cta', $engage_key, [
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => 'default',
+				'show_in_rest'      => true,
+				'auth_callback'     => $can_edit,
+				'sanitize_callback' => function ( $v ) {
+					return in_array( $v, [ 'on', 'off' ], true ) ? $v : 'default';
+				},
+			] );
+		}
+		register_post_meta( 'cta', '_cta_engage_label', [
+			'type'              => 'string',
+			'single'            => true,
+			'show_in_rest'      => true,
+			'auth_callback'     => $can_edit,
+			'sanitize_callback' => 'sanitize_text_field',
+		] );
+
+		// Legacy soft counters. _cta_builds holds Guided form opens counted before
+		// 1.6.0, which have no dates; newer counts live in the engagement table.
+		// Readable in REST but never writable through it (auth_callback denies).
 		$deny_rest_write = function () {
 			return false;
 		};
@@ -894,8 +916,6 @@ class CTA_Meta {
 		$identity_mode = in_array( $identity_mode, [ 'default', 'on', 'off' ], true ) ? $identity_mode : 'default';
 		$agency  = get_post_meta( $post->ID, '_cta_agency', true );
 		$docket  = get_post_meta( $post->ID, '_cta_docket', true );
-		$goal    = (int) get_post_meta( $post->ID, '_cta_comment_goal', true );
-		$show_counter = (bool) get_post_meta( $post->ID, '_cta_show_counter', true );
 
 		if ( ! is_array( $points ) || empty( $points ) ) {
 			$points = [ [ 'label' => '', 'text' => '' ] ];
@@ -935,7 +955,7 @@ class CTA_Meta {
 		echo '<p><label>Opening line<br><textarea name="cta_guided_intro" rows="2" style="width:100%;" placeholder="I am writing to urge you to...">' . esc_textarea( $intro ) . '</textarea></label></p>';
 		echo '<p><label>Closing line<br><textarea name="cta_guided_closing" rows="2" style="width:100%;" placeholder="Thank you for considering my comment.">' . esc_textarea( $closing ) . '</textarea></label></p>';
 
-		echo '<h4 style="margin-bottom:0.25rem;">Submission &amp; Goal</h4>';
+		echo '<h4 style="margin-bottom:0.25rem;">Submission</h4>';
 		echo '<p><label>Where the comment is submitted (URL)<br><input type="url" name="cta_comment_url" value="' . esc_attr( $url ) . '" style="width:100%;" placeholder="https://www.regulations.gov/commenton/..."></label></p>';
 		echo '<p style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;">';
 		echo '<label style="flex:0 0 auto;">Comment character limit<br><select name="cta_char_limit_mode">';
@@ -954,10 +974,8 @@ class CTA_Meta {
 		echo '<p style="display:flex;gap:1rem;flex-wrap:wrap;">';
 		echo '<label style="flex:1;min-width:150px;">Agency<br><input type="text" name="cta_agency" value="' . esc_attr( $agency ) . '" style="width:100%;" placeholder="USDA Forest Service"></label>';
 		echo '<label style="flex:1;min-width:150px;">Docket<br><input type="text" name="cta_docket" value="' . esc_attr( $docket ) . '" style="width:100%;" placeholder="FS-2025-0001"></label>';
-		echo '<label style="flex:1;min-width:100px;">Goal<br><input type="number" name="cta_comment_goal" value="' . esc_attr( $goal ? $goal : '' ) . '" min="0" style="width:100%;" placeholder="500"></label>';
 		echo '</p>';
-		echo '<p><label><input type="checkbox" name="cta_show_counter" value="1"' . checked( $show_counter, true, false ) . '> Show a public counter of comments written on this action</label></p>';
-		echo '<p class="description" style="margin-top:0;">Off by default. When on, the action shows a running "comments written" count (and a goal meter if a goal is set). It counts each supporter who clicks through to the submission form; it is not a count of verified submissions.</p>';
+		echo '<p class="description">The goal, the public count, and the "I Did It" button are set in the Engagement box. Clicks through to the submission form are counted for the Engagement report and are not shown publicly.</p>';
 
 		// Row template + add/remove behavior.
 		echo '<template id="cta-tp-template">';
@@ -1158,9 +1176,6 @@ class CTA_Meta {
 			}
 		}
 
-		if ( isset( $_POST['cta_comment_goal'] ) ) {
-			update_post_meta( $post_id, '_cta_comment_goal', absint( wp_unslash( $_POST['cta_comment_goal'] ) ) );
-		}
 
 		$char_limit_mode = isset( $_POST['cta_char_limit_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['cta_char_limit_mode'] ) ) : 'default';
 		update_post_meta( $post_id, '_cta_char_limit_mode', in_array( $char_limit_mode, [ 'default', 'custom' ], true ) ? $char_limit_mode : 'default' );
@@ -1171,7 +1186,6 @@ class CTA_Meta {
 		$identity_mode = isset( $_POST['cta_collect_identity'] ) ? sanitize_text_field( wp_unslash( $_POST['cta_collect_identity'] ) ) : 'default';
 		update_post_meta( $post_id, '_cta_collect_identity', in_array( $identity_mode, [ 'default', 'on', 'off' ], true ) ? $identity_mode : 'default' );
 
-		update_post_meta( $post_id, '_cta_show_counter', empty( $_POST['cta_show_counter'] ) ? 0 : 1 );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 	}
 }

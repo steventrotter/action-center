@@ -3,7 +3,7 @@
  * Plugin Name: Fernwood Action Center
  * Plugin URI: https://github.com/steventrotter/action-center
  * Description: Publish and display Calls to Action: an Action Center listing page, per-action detail pages, an embeddable block, a public JSON feed, and AI-assisted CTA creation through the WordPress MCP connector.
- * Version: 1.5.2
+ * Version: 1.6.1
  * Author: Steven Trotter
  * Author URI: https://steventrotter.com
  * License: GPLv2 or later
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CTA_MANAGER_VERSION', '1.5.2' );
+define( 'CTA_MANAGER_VERSION', '1.6.1' );
 
 /**
  * Auto-updates from GitHub releases.
@@ -94,7 +94,7 @@ function cta_manager_register_post_type_basic() {
 		'publicly_queryable' => true,
 		'has_archive'        => false,
 		'rewrite'            => [ 'slug' => 'cta' ],
-		'supports'           => [ 'title' ],
+		'supports'           => [ 'title', 'custom-fields' ],
 		'menu_position'      => 20,
 		'menu_icon'          => 'dashicons-megaphone',
 	];
@@ -144,6 +144,7 @@ require_once __DIR__ . '/includes/class-cta-assets.php';
 require_once __DIR__ . '/includes/class-cta-blocks.php';
 require_once __DIR__ . '/includes/class-cta-mcp.php';
 require_once __DIR__ . '/includes/class-cta-feed.php';
+require_once __DIR__ . '/includes/class-cta-engagement.php';
 require_once __DIR__ . '/includes/class-cta-track.php';
 
 /**
@@ -155,6 +156,7 @@ new CTA_Assets();
 new CTA_Blocks();
 new CTA_MCP();
 new CTA_Feed();
+new CTA_Engagement();
 new CTA_Track();
 
 /**
@@ -174,6 +176,7 @@ add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'cta_manager_p
  */
 function cta_manager_activate() {
 	cta_manager_register_post_type_basic();
+	CTA_Engagement::maybe_install();
 	flush_rewrite_rules();
 }
 register_activation_hook( __FILE__, 'cta_manager_activate' );

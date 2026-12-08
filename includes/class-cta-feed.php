@@ -293,6 +293,13 @@ class CTA_Feed {
 		$item['organizations'] = $this->term_names( $post->ID, 'cta_org' );
 		$item['types']         = $this->term_names( $post->ID, 'cta_type' );
 
+		// Engagement (1.6.0): whether the "I Did It" button is on, plus the same public
+		// count and goal the action page shows (count is null while hidden).
+		$item['engagement'] = array_merge(
+			[ 'button' => CTA_Engagement::button_enabled( $post->ID ) ],
+			CTA_Engagement::public_counts( $post->ID )
+		);
+
 		if ( $full ) {
 			$item['content'] = $this->build_content( $post );
 		}
@@ -412,6 +419,8 @@ class CTA_Feed {
 				'agency'           => (string) get_post_meta( $post->ID, '_cta_agency', true ),
 				'docket'           => (string) get_post_meta( $post->ID, '_cta_docket', true ),
 				'goal'             => (int) get_post_meta( $post->ID, '_cta_comment_goal', true ),
+				// Legacy: form opens counted before 1.6.0, frozen since. Newer form opens
+				// are an admin-only number in the engagement table.
 				'builds'           => (int) get_post_meta( $post->ID, '_cta_builds', true ),
 				'confirmed'        => (int) get_post_meta( $post->ID, '_cta_confirmed', true ),
 				'show_counter'     => (bool) get_post_meta( $post->ID, '_cta_show_counter', true ),

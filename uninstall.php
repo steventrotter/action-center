@@ -49,5 +49,19 @@ delete_option( 'cta_manager_trim_length' );
 delete_option( 'cta_manager_legislator_federal_url' );
 delete_option( 'cta_manager_legislator_state_url' );
 delete_option( 'cta_manager_action_center_page' );
+delete_option( 'cta_manager_default_char_limit' );
+delete_option( 'cta_manager_collect_identity' );
+delete_option( 'cta_manager_engage_button' );
+delete_option( 'cta_manager_engage_show_count' );
+delete_option( 'cta_manager_engage_label' );
+delete_option( 'cta_manager_engagement_db_version' );
+delete_option( 'cta_manager_engagement_started' );
+
+// Drop the engagement table (daily totals) and clear the short-lived rate-limit
+// transients, which expire on their own but need not wait.
+global $wpdb;
+$cta_engagement_table = $wpdb->prefix . 'cta_engagement';
+$wpdb->query( "DROP TABLE IF EXISTS {$cta_engagement_table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- uninstall cleanup of the plugin's own table.
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_fac\\_%' OR option_name LIKE '\\_transient\\_timeout\\_fac\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall cleanup of the plugin's own transients.
 
 flush_rewrite_rules();

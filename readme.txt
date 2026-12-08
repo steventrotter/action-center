@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.5.2
+Stable tag: 1.6.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -18,7 +18,9 @@ Each CTA has a "Why this Matters" summary, an optional deadline (or an Ongoing f
 
 Features:
 
-* Two action formats: Simple (the classic display) and Guided, an interactive comment builder that helps supporters assemble and edit a comment from selectable talking points and their own words, then copy it and hand off to the submission form. Soft engagement counters track comments written and confirmed submitted, with an optional goal meter.
+* Two action formats: Simple (the classic display) and Guided, an interactive comment builder that helps supporters assemble and edit a comment from selectable talking points and their own words, then copy it and hand off to the submission form.
+* An "I Did It" button on every action: supporters mark that they took action, see progress toward an optional goal ("37 of 100 people did this"), and share the action with friends through their phone's share sheet or a copied link. No sign-in and no personal data.
+* An Engagement report with completions, shares, visits from shared links, and comment form opens per action for any date range, plus a CSV download of daily totals for grant reports.
 * Action Center listing page via the [cta_list] shortcode: urgent deadline actions first, then ongoing actions, with type and organization filters.
 * Per-CTA detail pages with automatic expired notices once a deadline passes.
 * Upcoming CTAs block for featuring current actions on any page.
@@ -43,11 +45,30 @@ Full documentation lives inside the plugin at Settings > Fernwood Action Center 
 
 Yes. Uninstalling (deleting) the plugin removes all CTAs, their tags, and the plugin settings. Deactivating does not remove anything. Export your CTAs from Settings > Fernwood Action Center first if you want a backup.
 
+= Does the "I Did It" button collect personal data? =
+
+No. The plugin stores daily totals per action and nothing about any visitor. To limit repeat presses, the visitor's browser remembers which actions it marked done, and the server keeps a salted one-way hash of the IP address and browser in a temporary record that expires within a day. No cookies are set. Completions are self-reported and counted per browser, so treat them as an indication of engagement rather than a verified count of people.
+
 = Is the feed private? =
 
 No. The feed intentionally exposes your published, active CTAs so partner sites can amplify them. Drafts, expired, and ended CTAs are never included.
 
 == Changelog ==
+
+= 1.6.1 =
+* Fixed: action fields (deadline, format, goal, and the rest) are now readable and writable through the WordPress REST API on every theme. Some themes added this support and others did not.
+* Fixed: the Engagement box and report now say "1 share" rather than "1 shares".
+
+= 1.6.0 =
+* New: an "I Did It" button at the end of every open action (Simple and Guided). Pressing it records an anonymous completion, thanks the supporter, and offers a Share button that opens the device's share sheet or copies the link.
+* New: visits that arrive through a shared link are counted.
+* New: an optional goal on any action, shown as "37 of 100 people did this" with a progress bar. The public count stays hidden until 3 people have pressed the button.
+* New: CTAs > Engagement report with a date range, per-action totals, and a CSV download of daily totals. A Completions column on the CTA list.
+* New: Settings for the button, its text, and the public count, each with a per-action override in a new Engagement box.
+* Changed: Guided comment form opens are now an admin-only number in the report rather than a public "comments written" counter. Counts from before this version are kept and listed as undated.
+* Changed: engagement is stored as daily totals in its own table, so reports can cover any period. Repeat presses are limited per browser and per day without storing personal data.
+* Changed: the public feed gains an engagement object per item (button on or off, public count, goal).
+* Fixed: uninstall now also removes the comment character limit and supporter identity settings.
 
 = 1.5.2 =
 * Fixed: exporting CTAs now produces a clean JSON file. The export ran while the settings page was already rendering, so the download was wrapped in the admin page's HTML; it now runs on admin_init, before any page output.

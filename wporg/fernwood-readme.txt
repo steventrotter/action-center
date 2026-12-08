@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 1.3.0
+Stable tag: 1.6.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,7 +20,9 @@ Each CTA has a "Why this Matters" summary, an optional deadline (or an Ongoing f
 
 Features:
 
-* Two action formats: Simple (the classic display) and Guided, an interactive comment builder that helps supporters assemble and edit a comment from selectable talking points and their own words, then copy it and hand off to the submission form. Soft engagement counters track comments written and confirmed submitted, with an optional goal meter.
+* Two action formats: Simple (the classic display) and Guided, an interactive comment builder that helps supporters assemble and edit a comment from selectable talking points and their own words, then copy it and hand off to the submission form.
+* An "I Did It" button on every action: supporters mark that they took action, see progress toward an optional goal ("37 of 100 people did this"), and share the action with friends through their phone's share sheet or a copied link. No sign-in and no personal data.
+* An Engagement report with completions, shares, visits from shared links, and comment form opens per action for any date range, plus a CSV download of daily totals for grant reports.
 * Action Center listing page via the [cta_list] shortcode: urgent deadline actions first, then ongoing actions, with type and organization filters.
 * Per-CTA detail pages with automatic expired notices once a deadline passes.
 * Upcoming CTAs block for featuring current actions on any page.
@@ -29,20 +31,24 @@ Features:
 * AI-assisted CTA creation through the WordPress MCP plugin: an assistant like Claude can draft complete CTAs from a link, always as drafts for your review.
 * JSON import and export of CTAs.
 
-Full documentation lives inside the plugin at Settings > Action Center > Documentation.
+Full documentation lives inside the plugin at Settings > Fernwood Action Center > Documentation.
 
 == Installation ==
 
 1. Upload the plugin zip via Plugins > Add New > Upload Plugin, then activate it.
 2. Create a page for your Action Center and add the [cta_list] shortcode.
-3. Select that page under Settings > Action Center.
+3. Select that page under Settings > Fernwood Action Center.
 4. Add your first CTA under the CTAs menu and publish.
 
 == Frequently Asked Questions ==
 
 = Does deleting the plugin remove my CTAs? =
 
-Yes. Uninstalling (deleting) the plugin removes all CTAs, their tags, and the plugin settings. Deactivating does not remove anything. Export your CTAs from Settings > Action Center first if you want a backup.
+Yes. Uninstalling (deleting) the plugin removes all CTAs, their tags, and the plugin settings. Deactivating does not remove anything. Export your CTAs from Settings > Fernwood Action Center first if you want a backup.
+
+= Does the "I Did It" button collect personal data? =
+
+No. The plugin stores daily totals per action and nothing about any visitor. To limit repeat presses, the visitor's browser remembers which actions it marked done, and the server keeps a salted one-way hash of the IP address and browser in a temporary record that expires within a day. No cookies are set. Completions are self-reported and counted per browser, so treat them as an indication of engagement rather than a verified count of people.
 
 = Is the feed private? =
 
@@ -51,12 +57,49 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 == Screenshots ==
 
 1. The Action Center listing page: urgent deadline actions first, then ongoing actions, with type and organization filters.
-2. A Guided action: the comment builder with selectable talking points, personal prompts, a live editable draft, and a goal meter.
+2. A Guided action: the comment builder with selectable talking points, personal prompts, and a live editable draft.
 3. A Simple action detail page with Steps to Take and copy-paste sample text.
 4. The Upcoming CTAs block embedded in a page.
 5. Editing a CTA in the admin: action format, deadline, steps, and guided builder fields.
 
 == Changelog ==
+
+= 1.6.1 =
+* Fixed: action fields (deadline, format, goal, and the rest) are now readable and writable through the WordPress REST API on every theme. Some themes added this support and others did not.
+* Fixed: the Engagement box and report now say "1 share" rather than "1 shares".
+
+= 1.6.0 =
+* New: an "I Did It" button at the end of every open action (Simple and Guided). Pressing it records an anonymous completion, thanks the supporter, and offers a Share button that opens the device's share sheet or copies the link.
+* New: visits that arrive through a shared link are counted.
+* New: an optional goal on any action, shown as "37 of 100 people did this" with a progress bar. The public count stays hidden until 3 people have pressed the button.
+* New: CTAs > Engagement report with a date range, per-action totals, and a CSV download of daily totals. A Completions column on the CTA list.
+* New: Settings for the button, its text, and the public count, each with a per-action override in a new Engagement box.
+* Changed: Guided comment form opens are now an admin-only number in the report rather than a public "comments written" counter. Counts from before this version are kept and listed as undated.
+* Changed: engagement is stored as daily totals in its own table, so reports can cover any period. Repeat presses are limited per browser and per day without storing personal data.
+* Changed: the public feed gains an engagement object per item (button on or off, public count, goal).
+* Fixed: uninstall now also removes the comment character limit and supporter identity settings.
+
+= 1.5.2 =
+* Fixed: exporting CTAs now produces a clean JSON file. The export previously ran while the settings page was rendering, so the download was wrapped in the admin page HTML; it now runs before any page output.
+
+= 1.5.1 =
+* Changed: the front-end sample-text script and the admin deadline and comment-builder scripts are now enqueued from files instead of printed inline, for performance and compatibility.
+* Fixed: the Plugin URI now points at a working page.
+
+= 1.5.0 =
+* New: the Guided builder counts characters the way the government form does (regulations.gov allows 5000) instead of counting words, shows a live "N / 5000 characters" count, and will not hand off a comment over the limit. The limit is a site default under Settings and can be overridden per action; set 0 for no limit.
+* New: asking supporters for their name, city, and state is now optional, with a site default and a per-action override. When off, those details stay out of the public comment - supporters still enter their contact information on the submission form itself. Useful for federal comments (regulations.gov), which become public record.
+* Changed: Tested up to WordPress 7.1.
+
+= 1.4.2 =
+* Changed: in the Upcoming CTAs block, each card's action is a text link with an arrow rather than a filled button.
+
+= 1.4.1 =
+* Changed: the Guided comment builder asks for a full name and separate city and state, and notes that the comment becomes part of the public record.
+
+= 1.4.0 =
+* Changed: Guided actions use a two-part flow - build and copy the comment, then a screen with the copied comment, a button that opens the submission form, and follow-up actions.
+* Changed: the public counter is off by default and enabled per action.
 
 = 1.3.0 =
 * New: Guided action format, an interactive comment builder. Editors choose Simple or Guided per action; Guided actions offer selectable talking points and personal prompt fields that assemble into an editable draft, a copy button, a submission hand-off, and an "I submitted" confirmation.
@@ -80,12 +123,18 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 * Fixed: feed titles and summaries now fully decode HTML entities (curly apostrophes etc. arrive as plain text).
 
 = 1.1.0 =
-* Automatic updates via GitHub releases (bundled Plugin Update Checker library, MIT).
+* Maintenance release.
 
 = 1.0.0 =
 * First public release.
 
 == Upgrade Notice ==
+
+= 1.6.1 =
+Fixes action fields in the REST API on themes that did not add custom field support, and plural wording in the Engagement box.
+
+= 1.6.0 =
+Adds an "I Did It" button with sharing and goals on every action, and an Engagement report with CSV export. Creates one small table of daily totals.
 
 = 1.3.0 =
 Adds the Guided comment builder and soft engagement counters, plus accessibility, import/export, and security fixes.
