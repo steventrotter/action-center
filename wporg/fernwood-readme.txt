@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 1.7.4
+Stable tag: 1.8.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -31,20 +31,20 @@ Features:
 * AI-assisted CTA creation through the WordPress MCP plugin: an assistant like Claude can draft complete CTAs from a link, always as drafts for your review.
 * JSON import and export of CTAs.
 
-Full documentation lives inside the plugin at Settings > Fernwood Action Center > Documentation.
+Full documentation lives inside the plugin at CTAs > Settings > Documentation.
 
 == Installation ==
 
 1. Upload the plugin zip via Plugins > Add New > Upload Plugin, then activate it.
 2. Create a page for your Action Center and add the [cta_list] shortcode.
-3. Select that page under Settings > Fernwood Action Center.
+3. Select that page under CTAs > Settings.
 4. Add your first CTA under the CTAs menu and publish.
 
 == Frequently Asked Questions ==
 
 = Does deleting the plugin remove my CTAs? =
 
-Yes. Uninstalling (deleting) the plugin removes all CTAs, their tags, and the plugin settings. Deactivating does not remove anything. Export your CTAs from Settings > Fernwood Action Center first if you want a backup.
+Yes. Uninstalling (deleting) the plugin removes all CTAs, their tags, and the plugin settings. Deactivating does not remove anything. Export your CTAs from CTAs > Settings first if you want a backup.
 
 = Does the "I Did It" button collect personal data? =
 
@@ -63,6 +63,13 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 5. Editing a CTA in the admin: action format, deadline, steps, and guided builder fields.
 
 == Changelog ==
+
+= 1.8.0 =
+* New: an optional action bar. A slim strip at the top of the site rotates through open actions (soonest deadline first, then ongoing ones). Clicking it opens a drawer of action cards, and a link at the right goes to the Action Center. Off by default; turn it on under CTAs > Settings > Action bar.
+* Settings for seconds per action, number of cards, and bar, text, highlight, and button colors, with a contrast check. The rotation control is a small pause/play icon. Themes can also override the colors with CSS variables.
+* The plugin settings now live under CTAs > Settings, next to the Engagement report. The old Settings menu link redirects there.
+* Feature an action in the bar: a checkbox in each action's Action bar box puts it first in the bar and drawer while it is open.
+* Accessible by design: rotation pauses on hover and focus, while the drawer is open, and for visitors who prefer reduced motion; a pause button is always available; Escape closes the drawer.
 
 = 1.7.4 =
 * Changed: on a guided action, the "Your Comment Is Copied" step no longer repeats the whole comment in a box. It shows a "Copy my comment again" button instead, which makes the step shorter, especially on phones.
