@@ -1381,9 +1381,9 @@ function cta_manager_render_guided_action( $post_id, $content = [] ) {
 		echo '<div class="cta-card cta-guided__ready">';
 		echo '<div class="cta-guided__ready-head"><span class="cta-guided__badge" aria-hidden="true">&#10003;</span><h2 class="cta-section__title" style="margin:0;">Your Comment Is Copied</h2></div>';
 		echo '<p class="cta-guided__ready-lead">Open the comment form, paste your comment into the box, and click the submission site\'s Submit button. That last step happens on their site, so it only counts if you finish it there.</p>';
-		echo '<div class="cta-guided__final" aria-label="Your comment"></div>';
 		if ( $url ) {
 			echo '<a class="cta-btn cta-btn--full cta-builder__openform" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">Open the comment form to submit</a>';
+			echo '<button type="button" class="cta-btn cta-btn--full cta-btn--outline cta-builder__copyagain">Copy my comment again</button>';
 		} else {
 			echo '<p class="cta-guided__nourl">Add the submission form URL to this action to enable the submit button.</p>';
 		}

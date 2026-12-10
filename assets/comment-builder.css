@@ -260,6 +260,22 @@
 	font-size: 1.02rem;
 }
 
+/* Secondary full-width button: outline, so the submit link stays the main action. */
+.cta-btn--outline,
+.cta-btn--outline:hover,
+.cta-btn--outline:focus {
+	background: transparent;
+	color: var(--cta-accent);
+	border-color: var(--cta-accent);
+}
+.cta-btn--outline:hover,
+.cta-btn--outline:focus {
+	background: color-mix(in srgb, var(--cta-accent) 10%, transparent);
+}
+.cta-btn--full.cta-btn--outline {
+	margin-top: 0.75rem;
+}
+
 /* ---- Part 2: submit hand-off ---- */
 .cta-guided__ready {
 	border: 1px solid var(--cta-builder-line);
@@ -285,18 +301,6 @@
 }
 .cta-guided__ready-lead {
 	margin: 0.6rem 0 0;
-}
-.cta-guided__final {
-	background: var(--cta-builder-surface);
-	border: 1px solid var(--cta-builder-line);
-	border-radius: 10px;
-	padding: 1rem;
-	white-space: pre-wrap;
-	font-size: 0.92rem;
-	line-height: 1.6;
-	max-height: 240px;
-	overflow: auto;
-	margin: 1rem 0;
 }
 .cta-guided__nourl {
 	margin: 1rem 0 0;

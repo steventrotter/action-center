@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 1.7.2
+Stable tag: 1.7.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -63,6 +63,12 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 5. Editing a CTA in the admin: action format, deadline, steps, and guided builder fields.
 
 == Changelog ==
+
+= 1.7.4 =
+* Changed: on a guided action, the "Your Comment Is Copied" step no longer repeats the whole comment in a box. It shows a "Copy my comment again" button instead, which makes the step shorter, especially on phones.
+
+= 1.7.3 =
+* Fixed: on a guided action, copying the comment scrolled the page to the very top, away from the buttons below. It now scrolls to the "copied" notice at the start of the next step, and keeps still for readers who prefer reduced motion.
 
 = 1.7.2 =
 * Fixed: goal progress and the public count could stay hidden on hosts that cache REST API responses at the server. The page now asks for the current count in a way those caches skip.
@@ -138,6 +144,12 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 * First public release.
 
 == Upgrade Notice ==
+
+= 1.7.4 =
+Shortens the guided comment page after copying.
+
+= 1.7.3 =
+Fixes the guided comment page scrolling to the top after copying.
 
 = 1.7.2 =
 Fixes goal progress not showing on hosts that cache REST API responses.

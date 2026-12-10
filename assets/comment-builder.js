@@ -40,7 +40,7 @@
 	var goBtn    = root.querySelector('.cta-builder__go');
 	var openBtn  = root.querySelector('.cta-builder__openform');
 	var backBtn  = root.querySelector('.cta-builder__back');
-	var finalEl  = root.querySelector('.cta-guided__final');
+	var copyAgainBtn = root.querySelector('.cta-builder__copyagain');
 	var writtenEls = Array.prototype.slice.call(root.querySelectorAll('.cta-builder__written'));
 	var fillEl     = root.querySelector('.cta-builder__fill');
 
@@ -163,13 +163,46 @@
 		try { document.execCommand('copy'); } catch (e) {}
 	}
 
+	// Copy without relying on a visible field: Part 1, which holds the draft, is
+	// hidden once Part 2 shows, and a hidden field cannot be selected.
+	function legacyCopy(text) {
+		var ta = document.createElement('textarea');
+		ta.value = text;
+		ta.setAttribute('readonly', '');
+		ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+		document.body.appendChild(ta);
+		ta.select();
+		try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+		var ok = false;
+		try { ok = document.execCommand('copy'); } catch (e) {}
+		document.body.removeChild(ta);
+		return ok;
+	}
+
+	function copyText(text) {
+		return new Promise(function (resolve) {
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(text).then(function () { resolve(true); }, function () { resolve(legacyCopy(text)); });
+			} else {
+				resolve(legacyCopy(text));
+			}
+		});
+	}
+
 	function showPart2() {
-		if (finalEl) { finalEl.textContent = draft.value; }
 		if (part1) { part1.hidden = true; }
 		if (part2) { part2.hidden = false; }
 		announce('Your comment is copied. Open the form and paste it in.');
-		if (openBtn) { openBtn.focus(); }
-		window.scrollTo({ top: 0, behavior: 'smooth' });
+		// Focus without letting the browser jump, then bring Part 2 itself into
+		// view. Scrolling to the top of the page put the reader above the notice,
+		// the opposite way from the buttons below it, most noticeably on phones.
+		if (openBtn) {
+			try { openBtn.focus({ preventScroll: true }); } catch (e) { openBtn.focus(); }
+		}
+		var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		var target = part2 || root;
+		var y = target.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 16;
+		window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
 	}
 
 	// Part 1 -> Part 2: copy the draft and reveal the submit hand-off.
@@ -187,6 +220,20 @@
 				fallbackCopy();
 				showPart2();
 			}
+		});
+	}
+
+	// Part 2 no longer shows the comment itself, so this puts it back on the clipboard.
+	if (copyAgainBtn) {
+		var againLabel = copyAgainBtn.textContent;
+		var againTimer = null;
+		copyAgainBtn.addEventListener('click', function () {
+			copyText(draft.value).then(function (ok) {
+				copyAgainBtn.textContent = ok ? 'Copied' : 'Copy did not work. Tap Back to my comment and copy it there.';
+				announce(ok ? 'Your comment is copied again.' : 'Copy did not work. Go back to your comment and copy it from the box.');
+				if (againTimer) { window.clearTimeout(againTimer); }
+				againTimer = window.setTimeout(function () { copyAgainBtn.textContent = againLabel; }, ok ? 2000 : 6000);
+			});
 		});
 	}
 
