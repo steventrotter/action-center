@@ -59,6 +59,7 @@ class CTA_Display {
 		add_shortcode( 'cta_list', [ $this, 'render_cta_list' ] );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_front_styles' ] );
 		add_action( 'admin_menu', [ $this, 'add_settings_page' ] );
+		add_action( 'admin_init', [ $this, 'redirect_old_settings_url' ] );
 		add_action( 'admin_init', [ $this, 'maybe_handle_export' ] );
 	}
 
@@ -121,13 +122,32 @@ class CTA_Display {
 	}
 
 	public function add_settings_page() {
-		add_options_page(
-			'Fernwood Action Center',
-			'Fernwood Action Center',
+		// Under the CTAs menu, next to the Engagement report, so it is where editors already work.
+		add_submenu_page(
+			'edit.php?post_type=cta',
+			'Fernwood Action Center settings',
+			'Settings',
 			'manage_options',
 			'action-center-settings',
 			[ $this, 'render_settings_page' ]
 		);
+	}
+
+	/**
+	 * The settings used to live under Settings > Fernwood Action Center. Send old
+	 * bookmarks and links to the new home under CTAs.
+	 */
+	public function redirect_old_settings_url() {
+		global $pagenow;
+		if ( 'options-general.php' !== $pagenow || ! isset( $_GET['page'] ) || 'action-center-settings' !== $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		$args = [ 'post_type' => 'cta', 'page' => 'action-center-settings' ];
+		if ( isset( $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$args['tab'] = sanitize_key( wp_unslash( $_GET['tab'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		}
+		wp_safe_redirect( add_query_arg( $args, admin_url( 'edit.php' ) ) );
+		exit;
 	}
 
 	public function render_settings_page() {
@@ -135,7 +155,7 @@ class CTA_Display {
 		if ( ! in_array( $tab, [ 'settings', 'documentation' ], true ) ) {
 			$tab = 'settings';
 		}
-		$base_url = admin_url( 'options-general.php?page=action-center-settings' );
+		$base_url = admin_url( 'edit.php?post_type=cta&page=action-center-settings' );
 
 		// Process settings save and import before output; collect notices to show below.
 		$notices = [];
@@ -167,6 +187,14 @@ class CTA_Display {
 			update_option( 'cta_manager_engage_label', $engage_label );
 			$engage_position = isset( $_POST['cta_manager_engage_position'] ) ? sanitize_key( wp_unslash( $_POST['cta_manager_engage_position'] ) ) : CTA_Engagement::DEFAULT_POSITION;
 			update_option( 'cta_manager_engage_position', isset( CTA_Engagement::POSITIONS[ $engage_position ] ) ? $engage_position : CTA_Engagement::DEFAULT_POSITION );
+
+			update_option( 'cta_manager_bar_enabled', empty( $_POST['cta_manager_bar_enabled'] ) ? 0 : 1 );
+			update_option( 'cta_manager_bar_interval', min( 30, max( 3, isset( $_POST['cta_manager_bar_interval'] ) ? absint( $_POST['cta_manager_bar_interval'] ) : CTA_Bar::DEFAULT_INTERVAL ) ) );
+			update_option( 'cta_manager_bar_cards', min( 6, max( 1, isset( $_POST['cta_manager_bar_cards'] ) ? absint( $_POST['cta_manager_bar_cards'] ) : CTA_Bar::DEFAULT_CARDS ) ) );
+			foreach ( [ 'bg', 'text', 'accent', 'highlight' ] as $bar_color ) {
+				$bar_value = isset( $_POST[ 'cta_manager_bar_' . $bar_color ] ) ? sanitize_hex_color( wp_unslash( $_POST[ 'cta_manager_bar_' . $bar_color ] ) ) : '';
+				update_option( 'cta_manager_bar_' . $bar_color, $bar_value ? $bar_value : '' );
+			}
 
 			$notices[] = [ 'success', 'Settings saved.' ];
 		}
@@ -297,6 +325,37 @@ class CTA_Display {
 		echo '<td><label for="cta_manager_engage_show_count"><input name="cta_manager_engage_show_count" id="cta_manager_engage_show_count" type="checkbox" value="1"' . checked( $engage_show_count, 1, false ) . ' /> Show how many people did each action, with a progress bar when the action has a goal</label>';
 		echo '<p class="description">The count stays hidden until ' . esc_html( CTA_Engagement::MIN_PUBLIC_COUNT ) . ' people have pressed the button.</p></td>';
 		echo '</tr>';
+		echo '</tbody></table>';
+
+		$bar_enabled = (int) get_option( 'cta_manager_bar_enabled', 0 );
+		$bar_bg      = CTA_Bar::color( 'bg' );
+		$bar_text    = CTA_Bar::color( 'text' );
+		$bar_accent  = CTA_Bar::color( 'accent' );
+		$bar_ratio   = CTA_Bar::contrast( $bar_bg, $bar_text );
+		$btn_ratio   = CTA_Bar::contrast( $bar_accent, CTA_Bar::readable_on( $bar_accent ) );
+		$bar_hl      = CTA_Bar::color( 'highlight' );
+		$hl_ratio    = CTA_Bar::contrast( $bar_hl, CTA_Bar::readable_on( $bar_hl ) );
+		$hl_edge     = CTA_Bar::contrast( $bar_hl, $bar_bg );
+		echo '<h2>Action bar</h2>';
+		echo '<p>A slim strip at the top of every page that rotates through open actions. Visitors click it to open a drawer of action cards, and a link at the right goes to the Action Center. It needs a theme that calls <code>wp_body_open()</code>, which current themes do.</p>';
+		echo '<table class="form-table"><tbody>';
+		echo '<tr><th scope="row">Show the bar</th>';
+		echo '<td><label for="cta_manager_bar_enabled"><input name="cta_manager_bar_enabled" id="cta_manager_bar_enabled" type="checkbox" value="1"' . checked( $bar_enabled, 1, false ) . ' /> Show the action bar on the site</label></td></tr>';
+		echo '<tr><th scope="row"><label for="cta_manager_bar_interval">Seconds per action</label></th>';
+		echo '<td><input name="cta_manager_bar_interval" id="cta_manager_bar_interval" type="number" min="3" max="30" value="' . esc_attr( CTA_Bar::interval() ) . '" class="small-text" /> <span class="description">3 to 30. Rotation pauses on hover and focus, while the drawer is open, and for visitors who ask for reduced motion. A Pause button is always offered.</span></td></tr>';
+		echo '<tr><th scope="row"><label for="cta_manager_bar_cards">Cards in the drawer</label></th>';
+		echo '<td><input name="cta_manager_bar_cards" id="cta_manager_bar_cards" type="number" min="1" max="6" value="' . esc_attr( CTA_Bar::cards() ) . '" class="small-text" /> <span class="description">1 to 6. The drawer always links to the full Action Center.</span></td></tr>';
+		echo '<tr><th scope="row"><label for="cta_manager_bar_bg">Bar background</label></th>';
+		echo '<td><input name="cta_manager_bar_bg" id="cta_manager_bar_bg" type="color" value="' . esc_attr( $bar_bg ) . '" /></td></tr>';
+		echo '<tr><th scope="row"><label for="cta_manager_bar_text">Bar text</label></th>';
+		echo '<td><input name="cta_manager_bar_text" id="cta_manager_bar_text" type="color" value="' . esc_attr( $bar_text ) . '" />';
+		echo '<p class="description">Contrast with the background: ' . esc_html( number_format( $bar_ratio, 1 ) ) . ' to 1. ' . ( $bar_ratio >= 4.5 ? 'Good: it meets the 4.5 to 1 minimum for readable text.' : '<strong>Too low.</strong> Text needs at least 4.5 to 1 to be readable; pick a lighter text color or a darker background.' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="cta_manager_bar_highlight">Highlight</label></th>';
+		echo '<td><input name="cta_manager_bar_highlight" id="cta_manager_bar_highlight" type="color" value="' . esc_attr( $bar_hl ) . '" />';
+		echo '<p class="description">Colors the "Take action" label in the bar, to draw the eye. Pick something that stands apart from the bar background: contrast between them is ' . esc_html( number_format( $hl_edge, 1 ) ) . ' to 1' . ( $hl_edge >= 3 ? ', which is enough to stand out.' : '. <strong>That is low</strong>; the label will blend in. Aim for 3 to 1 or more.' ) . ' Label text switches between white and near-black automatically (' . esc_html( number_format( $hl_ratio, 1 ) ) . ' to 1).</p></td></tr>';
+		echo '<tr><th scope="row"><label for="cta_manager_bar_accent">Drawer button</label></th>';
+		echo '<td><input name="cta_manager_bar_accent" id="cta_manager_bar_accent" type="color" value="' . esc_attr( $bar_accent ) . '" />';
+		echo '<p class="description">The drawer\'s action buttons and links. Button text switches between white and near-black automatically. Contrast: ' . esc_html( number_format( $btn_ratio, 1 ) ) . ' to 1. ' . ( $btn_ratio >= 4.5 ? 'Good.' : '<strong>Too low.</strong> Choose a darker or lighter button color.' ) . ' The accent also colors the "See every open action" link on a white background, so it should be dark enough to read there. Themes can override all three colors with the CSS variables <code>--cta-bar-bg</code>, <code>--cta-bar-text</code>, and <code>--cta-bar-accent</code>.</p></td></tr>';
 		echo '</tbody></table>';
 
 		echo '<p><button type="submit" name="cta_manager_save_settings" class="button button-primary">Save Settings</button></p>';

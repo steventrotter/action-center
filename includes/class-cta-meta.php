@@ -888,7 +888,7 @@ class CTA_Meta {
 
 	public function render_legislator_box( $post ) {
 		$url = get_post_meta( $post->ID, '_cta_legislator_url', true );
-		echo '<p class="description">Only needed for CTAs with the <strong>Contact Your Legislator</strong> type. Leave blank to use the default federal and state lookup links from Settings > Action Center. Fill in to override with a specific URL.</p>';
+		echo '<p class="description">Only needed for CTAs with the <strong>Contact Your Legislator</strong> type. Leave blank to use the default federal and state lookup links from CTAs > Settings. Fill in to override with a specific URL.</p>';
 		echo '<p><label>Custom Lookup URL<br>';
 		echo '<input type="text" name="cta_legislator_url" value="' . esc_attr( $url ) . '" style="width:100%;" placeholder="https://..."></label></p>';
 	}

@@ -3,7 +3,7 @@
  * Plugin Name: Fernwood Action Center
  * Plugin URI: https://github.com/steventrotter/action-center
  * Description: Publish and display Calls to Action: an Action Center listing page, per-action detail pages, an embeddable block, a public JSON feed, and AI-assisted CTA creation through the WordPress MCP connector.
- * Version: 1.7.4
+ * Version: 1.8.0
  * Author: Steven Trotter
  * Author URI: https://steventrotter.com
  * License: GPLv2 or later
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CTA_MANAGER_VERSION', '1.7.4' );
+define( 'CTA_MANAGER_VERSION', '1.8.0' );
 
 /**
  * Auto-updates from GitHub releases.
@@ -36,7 +36,7 @@ if ( class_exists( \YahnisElsts\PluginUpdateChecker\v5\PucFactory::class ) ) {
 /**
  * URL of the Action Center listing page (the page holding [cta_list]).
  *
- * Uses the page chosen in Settings > Fernwood Action Center; falls back to a page
+ * Uses the page chosen in CTAs > Settings; falls back to a page
  * with the slug "act-now", then the site front page.
  *
  * @return string
@@ -146,6 +146,7 @@ require_once __DIR__ . '/includes/class-cta-mcp.php';
 require_once __DIR__ . '/includes/class-cta-feed.php';
 require_once __DIR__ . '/includes/class-cta-engagement.php';
 require_once __DIR__ . '/includes/class-cta-track.php';
+require_once __DIR__ . '/includes/class-cta-bar.php';
 
 /**
  * Bootstrap classes.
@@ -158,12 +159,13 @@ new CTA_MCP();
 new CTA_Feed();
 new CTA_Engagement();
 new CTA_Track();
+new CTA_Bar();
 
 /**
  * Add settings link on Plugins screen.
  */
 function cta_manager_plugin_action_links( $links ) {
-	$url          = admin_url( 'options-general.php?page=action-center-settings' );
+	$url          = admin_url( 'edit.php?post_type=cta&page=action-center-settings' );
 	$settings_url = '<a href="' . esc_url( $url ) . '">Settings</a>';
 	array_unshift( $links, $settings_url );
 	return $links;

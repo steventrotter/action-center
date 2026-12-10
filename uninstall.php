@@ -54,6 +54,9 @@ delete_option( 'cta_manager_collect_identity' );
 delete_option( 'cta_manager_engage_button' );
 delete_option( 'cta_manager_engage_show_count' );
 delete_option( 'cta_manager_engage_label' );
+foreach ( [ 'enabled', 'interval', 'cards', 'bg', 'text', 'accent', 'highlight' ] as $cta_bar_option ) {
+	delete_option( 'cta_manager_bar_' . $cta_bar_option );
+}
 delete_option( 'cta_manager_engage_position' );
 delete_option( 'cta_manager_engagement_db_version' );
 delete_option( 'cta_manager_engagement_started' );
