@@ -61,6 +61,10 @@ delete_option( 'cta_manager_engage_position' );
 delete_option( 'cta_manager_engagement_db_version' );
 delete_option( 'cta_manager_engagement_started' );
 
+// Forget the usage-report choice and site ID, and stop the weekly report.
+delete_option( 'fernwood_action_center_usage' );
+wp_clear_scheduled_hook( 'fernwood_action_center_usage_weekly' );
+
 // Drop the engagement table (daily totals) and clear the short-lived rate-limit
 // transients, which expire on their own but need not wait.
 global $wpdb;

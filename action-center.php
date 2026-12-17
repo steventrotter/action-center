@@ -3,7 +3,7 @@
  * Plugin Name: Fernwood Action Center
  * Plugin URI: https://github.com/steventrotter/action-center
  * Description: Publish and display Calls to Action: an Action Center listing page, per-action detail pages, an embeddable block, a public JSON feed, and AI-assisted CTA creation through the WordPress MCP connector.
- * Version: 1.8.0
+ * Version: 1.9.0
  * Author: Steven Trotter
  * Author URI: https://steventrotter.com
  * License: GPLv2 or later
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CTA_MANAGER_VERSION', '1.8.0' );
+define( 'CTA_MANAGER_VERSION', '1.9.0' );
 
 /**
  * Auto-updates from GitHub releases.
@@ -147,6 +147,7 @@ require_once __DIR__ . '/includes/class-cta-feed.php';
 require_once __DIR__ . '/includes/class-cta-engagement.php';
 require_once __DIR__ . '/includes/class-cta-track.php';
 require_once __DIR__ . '/includes/class-cta-bar.php';
+require_once __DIR__ . '/includes/class-fernwood-usage.php';
 
 /**
  * Bootstrap classes.
@@ -160,6 +161,56 @@ new CTA_Feed();
 new CTA_Engagement();
 new CTA_Track();
 new CTA_Bar();
+
+/**
+ * Opt-in, anonymous usage reports (see includes/class-fernwood-usage.php).
+ * Nothing is sent until an administrator agrees. The totals are counts only.
+ */
+function cta_manager_usage() {
+	static $reporter = null;
+	if ( null === $reporter ) {
+		$reporter = new \Fernwood\Usage\V1\Reporter(
+			[
+				'slug'           => 'fernwood-action-center',
+				'name'           => 'Fernwood Action Center',
+				'version'        => CTA_MANAGER_VERSION,
+				'counts'         => 'cta_manager_usage_counts',
+				'counts_example' => __( 'how many actions you\'ve published and how often visitors used them', 'action-center' ),
+				'screens'        => [ 'edit-cta', 'cta_page_action-center-settings', 'cta_page_cta-engagement' ],
+				'settings_url'   => admin_url( 'edit.php?post_type=cta&page=action-center-settings' ),
+			]
+		);
+	}
+	return $reporter;
+}
+add_action( 'init', 'cta_manager_usage' );
+
+/**
+ * Whole-number totals for the usage report. No titles, text, or visitor details.
+ *
+ * @return array
+ */
+function cta_manager_usage_counts() {
+	global $wpdb;
+	$counts = [
+		'ctas'          => (int) wp_count_posts( 'cta' )->publish,
+		'ctas_guided'   => count( get_posts( [ 'post_type' => 'cta', 'post_status' => 'publish', 'fields' => 'ids', 'posts_per_page' => -1, 'meta_key' => '_cta_format', 'meta_value' => 'guided' ] ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- weekly, admin-consented report only.
+		'ctas_featured' => count( get_posts( [ 'post_type' => 'cta', 'post_status' => 'publish', 'fields' => 'ids', 'posts_per_page' => -1, 'meta_key' => '_cta_featured', 'meta_value' => '1' ] ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- weekly, admin-consented report only.
+		'bar_on'        => (int) (bool) get_option( 'cta_manager_bar_enabled', 0 ),
+		'did_it_on'     => (int) (bool) get_option( 'cta_manager_engage_button', 1 ),
+	];
+	// Engagement totals for the last 28 days, all actions together.
+	$table = $wpdb->prefix . 'cta_engagement';
+	if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event, SUM(count) AS total FROM {$table} WHERE day >= %s GROUP BY event", gmdate( 'Y-m-d', time() - 28 * DAY_IN_SECONDS ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table.
+		foreach ( (array) $rows as $row ) {
+			if ( in_array( $row['event'], [ 'done', 'share', 'visit', 'build' ], true ) ) {
+				$counts[ $row['event'] . '_28d' ] = (int) $row['total'];
+			}
+		}
+	}
+	return $counts;
+}
 
 /**
  * Add settings link on Plugins screen.
@@ -184,6 +235,7 @@ function cta_manager_activate() {
 register_activation_hook( __FILE__, 'cta_manager_activate' );
 
 function cta_manager_deactivate() {
+	cta_manager_usage()->deactivate();
 	flush_rewrite_rules();
 }
 register_deactivation_hook( __FILE__, 'cta_manager_deactivate' );

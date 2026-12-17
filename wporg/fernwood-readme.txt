@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 1.8.0
+Stable tag: 1.9.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -50,6 +50,12 @@ Yes. Uninstalling (deleting) the plugin removes all CTAs, their tags, and the pl
 
 No. The plugin stores daily totals per action and nothing about any visitor. To limit repeat presses, the visitor's browser remembers which actions it marked done, and the server keeps a salted one-way hash of the IP address and browser in a temporary record that expires within a day. No cookies are set. Completions are self-reported and counted per browser, so treat them as an indication of engagement rather than a verified count of people.
 
+= Does the plugin send any data to you? =
+
+Only if you say yes. After you install it, the plugin asks once whether you'd like to share anonymous usage data. Fernwood Action Center is free, and we build it for small nonprofits, so this shows us which features nonprofits actually use and where to put our time next. Nothing is sent unless you agree.
+
+If you agree, your site sends a short report to steventrotter.com once a week: a random ID made for this purpose, the plugin, WordPress and PHP versions, your language setting, and a few totals, such as how many actions you've published, whether the action bar is on, and how many times visitors marked an action done in the last four weeks. It never sends your site's address, action titles or text, names, email addresses, or anything your visitors type. You can see the exact report, and stop at any time, under CTAs > Settings. Stopping deletes what we hold for your site. To turn the request off for good, add define( 'FERNWOOD_USAGE_DISABLE', true ); to wp-config.php.
+
 = Is the feed private? =
 
 No. The feed intentionally exposes your published, active CTAs so partner sites can amplify them. Drafts, expired, and ended CTAs are never included.
@@ -63,6 +69,9 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 5. Editing a CTA in the admin: action format, deadline, steps, and guided builder fields.
 
 == Changelog ==
+
+= 1.9.0 =
+* New: an optional, anonymous usage report, off unless an administrator agrees. The plugin asks once; your choice, the exact report, and a way to stop (which deletes what we hold) are under CTAs > Settings. See the FAQ for what is sent.
 
 = 1.8.0 =
 * New: an optional action bar. A slim strip at the top of the site rotates through open actions (soonest deadline first, then ongoing ones). Clicking it opens a drawer of action cards, and a link at the right goes to the Action Center. Off by default; turn it on under CTAs > Settings > Action bar.
@@ -151,6 +160,9 @@ No. The feed intentionally exposes your published, active CTAs so partner sites 
 * First public release.
 
 == Upgrade Notice ==
+
+= 1.9.0 =
+Adds an optional, anonymous usage report. Nothing is sent unless an administrator agrees.
 
 = 1.7.4 =
 Shortens the guided comment page after copying.

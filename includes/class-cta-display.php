@@ -375,6 +375,9 @@ class CTA_Display {
 		echo '<button type="submit" name="cta_export" class="button">Export Published CTAs</button>';
 		echo '</form>';
 
+		echo '<hr>';
+		cta_manager_usage()->render_settings();
+
 		echo '</div>';
 	}
 
