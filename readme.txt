@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 1.9.0
+Stable tag: 1.9.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -60,6 +60,9 @@ If you agree, your site sends a short report to steventrotter.com once a week: a
 No. The feed intentionally exposes your published, active CTAs so partner sites can amplify them. Drafts, expired, and ended CTAs are never included.
 
 == Changelog ==
+
+= 1.9.1 =
+* Fixed: a site running this plugin next to another Fernwood plugin could show "There has been a critical error" on every page, because both carry the usage report code. Each copy now steps aside if another has loaded.
 
 = 1.9.0 =
 * New: an optional, anonymous usage report, off unless an administrator agrees. The plugin asks once; your choice, the exact report, and a way to stop (which deletes what we hold) are under CTAs > Settings. See the FAQ for what is sent.
