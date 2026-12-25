@@ -61,9 +61,26 @@ delete_option( 'cta_manager_engage_position' );
 delete_option( 'cta_manager_engagement_db_version' );
 delete_option( 'cta_manager_engagement_started' );
 
-// Forget the usage-report choice and site ID, and stop the weekly report.
+// Forget the usage-report choice and site ID, and stop the weekly report. Deletion requests the
+// server never confirmed (see includes/class-fernwood-usage.php) get one last try first, since the
+// list goes with the option.
+$cta_usage = get_option( 'fernwood_action_center_usage' );
+if ( is_array( $cta_usage ) && ! empty( $cta_usage['forget'] ) && is_array( $cta_usage['forget'] ) ) {
+	foreach ( array_filter( $cta_usage['forget'], 'is_string' ) as $cta_usage_site ) {
+		wp_remote_post(
+			'https://steventrotter.com/fernwood/usage/',
+			[
+				'timeout'    => 5,
+				'user-agent' => 'Fernwood-Usage/1',
+				'headers'    => [ 'Content-Type' => 'application/json' ],
+				'body'       => wp_json_encode( [ 'v' => 1, 'site' => $cta_usage_site, 'plugin' => 'fernwood-action-center', 'version' => 'uninstall', 'event' => 'opt_out' ] ),
+			]
+		);
+	}
+}
 delete_option( 'fernwood_action_center_usage' );
 wp_clear_scheduled_hook( 'fernwood_action_center_usage_weekly' );
+wp_unschedule_hook( 'fernwood_action_center_usage_forget' );
 
 // Drop the engagement table (daily totals) and clear the short-lived rate-limit
 // transients, which expire on their own but need not wait.

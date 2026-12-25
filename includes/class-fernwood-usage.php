@@ -56,6 +56,9 @@ if ( ! class_exists( __NAMESPACE__ . '\Reporter', false ) ) {
 		/** @var string Cron hook name. */
 		private $hook;
 
+		/** @var string Cron hook that retries deletion requests the server did not confirm. */
+		private $retry_hook;
+
 		/**
 		 * Set up the reporter. Call once, early (for example on plugins_loaded).
 		 *
@@ -79,13 +82,15 @@ if ( ! class_exists( __NAMESPACE__ . '\Reporter', false ) ) {
 			$this->settings_url   = isset( $args['settings_url'] ) ? (string) $args['settings_url'] : '';
 
 			$key          = str_replace( '-', '_', $this->slug );
-			$this->option = $key . '_usage';
-			$this->hook   = $key . '_usage_weekly';
+			$this->option     = $key . '_usage';
+			$this->hook       = $key . '_usage_weekly';
+			$this->retry_hook = $key . '_usage_forget';
 
 			add_action( 'admin_notices', array( $this, 'notice' ) );
 			add_action( 'admin_init', array( $this, 'keep_schedule' ) );
 			add_action( 'admin_post_' . $this->option, array( $this, 'handle_choice' ) );
 			add_action( $this->hook, array( $this, 'send_weekly' ) );
+			add_action( $this->retry_hook, array( $this, 'forget_pending' ) );
 		}
 
 		/**
@@ -100,13 +105,16 @@ if ( ! class_exists( __NAMESPACE__ . '\Reporter', false ) ) {
 		}
 
 		/**
-		 * Stored state: choice is '', 'yes' or 'no'; site is a random ID made when the administrator says yes.
+		 * Stored state: choice is '', 'yes' or 'no'; site is a random ID made when the administrator says yes;
+		 * forget lists old site IDs whose deletion the server has not confirmed yet.
 		 *
 		 * @return array
 		 */
 		private function state() {
 			$saved = get_option( $this->option, array() );
-			return wp_parse_args( is_array( $saved ) ? $saved : array(), array( 'choice' => '', 'site' => '' ) );
+			$state           = wp_parse_args( is_array( $saved ) ? $saved : array(), array( 'choice' => '', 'site' => '', 'forget' => array() ) );
+			$state['forget'] = is_array( $state['forget'] ) ? array_values( array_filter( $state['forget'], 'is_string' ) ) : array();
+			return $state;
 		}
 
 		/**
@@ -215,14 +223,41 @@ if ( ! class_exists( __NAMESPACE__ . '\Reporter', false ) ) {
 				return;
 			}
 
-			// Forget the site ID too, so a later yes starts with a new one.
+			// Forget the site ID too, so a later yes starts with a new one. The old ID stays on the
+			// forget list until the server confirms it deleted that site's reports.
 			$old             = $state['site'];
 			$state['choice'] = 'no';
 			$state['site']   = '';
+			if ( 'yes' === $was && '' !== $old && ! in_array( $old, $state['forget'], true ) ) {
+				$state['forget'][] = $old;
+			}
 			update_option( $this->option, $state, false );
 			wp_clear_scheduled_hook( $this->hook );
-			if ( 'yes' === $was && '' !== $old ) {
-				$this->send( 'opt_out', $old );
+			$this->forget_pending();
+		}
+
+		/**
+		 * Ask the server to delete what it holds for each old site ID on the forget list. An ID leaves
+		 * the list once the server answers; if it could not be reached, try again in a day.
+		 */
+		public function forget_pending() {
+			$state = $this->state();
+			if ( ! $state['forget'] ) {
+				wp_clear_scheduled_hook( $this->retry_hook );
+				return;
+			}
+			$left = array();
+			foreach ( $state['forget'] as $site ) {
+				if ( ! $this->send( 'opt_out', $site, true ) ) {
+					$left[] = $site;
+				}
+			}
+			$state           = $this->state();
+			$state['forget'] = array_values( array_intersect( $state['forget'], $left ) );
+			update_option( $this->option, $state, false );
+			wp_clear_scheduled_hook( $this->retry_hook );
+			if ( $state['forget'] ) {
+				wp_schedule_single_event( time() + DAY_IN_SECONDS, $this->retry_hook );
 			}
 		}
 
@@ -263,6 +298,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Reporter', false ) ) {
 			$key = str_replace( '-', '_', sanitize_key( $slug ) );
 			delete_option( $key . '_usage' );
 			wp_clear_scheduled_hook( $key . '_usage_weekly' );
+			wp_clear_scheduled_hook( $key . '_usage_forget' );
 		}
 
 		/**
@@ -314,27 +350,36 @@ if ( ! class_exists( __NAMESPACE__ . '\Reporter', false ) ) {
 		}
 
 		/**
-		 * Send one report without waiting for an answer.
+		 * Send one report. Reports go without waiting for an answer, except deletion requests,
+		 * which wait so a failed one can be tried again.
 		 *
 		 * @param string $event Event name.
 		 * @param string $site  Optional site ID.
+		 * @param bool   $wait  Wait for the server's answer.
+		 * @return bool Whether the server answered (always true when not waiting). A 4xx answer counts,
+		 *              because sending the same report again would get the same answer.
 		 */
-		private function send( $event, $site = '' ) {
+		private function send( $event, $site = '', $wait = false ) {
 			$report = $this->payload( $event, $site );
 			if ( '' === $report['site'] ) {
-				return;
+				return true;
 			}
-			wp_remote_post(
+			$response = wp_remote_post(
 				apply_filters( 'fernwood_usage_endpoint', self::ENDPOINT ),
 				array(
 					'timeout'    => 5,
-					'blocking'   => (bool) apply_filters( 'fernwood_usage_blocking', false ),
+					'blocking'   => $wait || (bool) apply_filters( 'fernwood_usage_blocking', false ),
 					// WordPress's default user agent includes the site's address; this one does not.
 					'user-agent' => 'Fernwood-Usage/1',
 					'headers'  => array( 'Content-Type' => 'application/json' ),
 					'body'     => wp_json_encode( $report ),
 				)
 			);
+			if ( ! $wait ) {
+				return true;
+			}
+			$code = (int) wp_remote_retrieve_response_code( $response );
+			return ! is_wp_error( $response ) && $code >= 200 && $code < 500;
 		}
 
 		/**
