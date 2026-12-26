@@ -3,7 +3,7 @@ Contributors: steventrotter
 Tags: nonprofit, advocacy, call to action, petition, activism
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 1.9.2
+Stable tag: 1.9.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -60,6 +60,9 @@ If you agree, your site sends a short report to steventrotter.com once a week: a
 No. The feed intentionally exposes your published, active CTAs so partner sites can amplify them. Drafts, expired, and ended CTAs are never included.
 
 == Changelog ==
+
+= 1.9.3 =
+* Changed: the sample AI prompt on the help screen no longer has a colored bar down its left side.
 
 = 1.9.2 =
 * Fixed: when an administrator stops the usage report, the request to delete what we hold now waits for an answer. If it fails, the plugin tries again daily until the server confirms it, with one last try if the plugin is deleted.
